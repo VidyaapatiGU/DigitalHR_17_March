@@ -15,6 +15,33 @@ export const prorateAmount = (amount, periodDays, payableDays) => {
   return roundCurrency((toNumber(amount) / days) * daysPayable);
 };
 
+export const PF_WAGE_CEILING = 25000;
+export const ESI_WAGE_CEILING = 21000;
+
+/**
+ * Wage base under the 50% allowance rule. OT is included in remuneration;
+ * performance incentives and reimbursements are kept outside this base.
+ */
+export const calculateStatutoryWageBase = ({
+  basic = 0,
+  da = 0,
+  hra = 0,
+  conveyance = 0,
+  foodAllow = 0,
+  otherAllowance = 0,
+  otEarnings = 0,
+}) => {
+  const fixedWages = toNumber(basic) + toNumber(da);
+  const allowances =
+    toNumber(hra) +
+    toNumber(conveyance) +
+    toNumber(foodAllow) +
+    toNumber(otherAllowance) +
+    toNumber(otEarnings);
+  const remuneration = fixedWages + allowances;
+  return roundCurrency(fixedWages + Math.max(0, allowances - remuneration * 0.5));
+};
+
 /**
  * Calculates the common payroll components used by wage slips and exports.
  * Policy values (PF ceiling, ESI threshold/rate and LWF amount) are kept here
@@ -31,6 +58,7 @@ export const calculatePayroll = ({
   advances = 0,
   otEarnings = 0,
   reimbursement = 0,
+  incentives = 0,
 }) => {
   const basic = toNumber(components.basic);
   const da = toNumber(components.da);
@@ -49,7 +77,16 @@ export const calculatePayroll = ({
     payableDays
   );
 
-  const pfBasic = Math.min(15000, Math.max(0, payableBasic + payableDA));
+  const statutoryWageBase = calculateStatutoryWageBase({
+    basic: payableBasic,
+    da: payableDA,
+    hra: payableHra,
+    conveyance: payableConveyance,
+    foodAllow: payableFoodAllow,
+    otherAllowance: payableOtherAllowance,
+    otEarnings,
+  });
+  const pfBasic = Math.min(PF_WAGE_CEILING, Math.max(0, statutoryWageBase));
   const pf = roundCurrency(pfBasic * 0.12);
   const grossSalary = roundCurrency(
     payableBasic +
@@ -59,10 +96,14 @@ export const calculatePayroll = ({
       payableFoodAllow +
       payableOtherAllowance +
       toNumber(otEarnings) +
+      toNumber(incentives) +
       toNumber(reimbursement)
   );
+  const esiWages = statutoryWageBase;
   const esi =
-    esiEligible && grossSalary <= 21000 ? roundCurrency(grossSalary * 0.0075) : 0;
+    esiEligible && esiWages <= ESI_WAGE_CEILING ? roundCurrency(esiWages * 0.0075) : 0;
+  const employerEsi =
+    esiEligible && esiWages <= ESI_WAGE_CEILING ? roundCurrency(esiWages * 0.0325) : 0;
   const payableDaysNumber = clamp(payableDays, 0, Math.max(0, toNumber(periodDays)));
   const lwf = lwfEligible && payableDaysNumber > 0 ? toNumber(lwfAmount) : 0;
   const totalDeduction = roundCurrency(
@@ -82,9 +123,13 @@ export const calculatePayroll = ({
     payableConveyance,
     payableFoodAllow,
     payableOtherAllowance,
+    incentives: toNumber(incentives),
+    statutoryWageBase,
+    esiWages,
     pfBasic,
     pf,
     esi,
+    employerEsi,
     lwf,
     otEarnings: toNumber(otEarnings),
     reimbursement: toNumber(reimbursement),

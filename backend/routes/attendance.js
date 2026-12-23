@@ -150,6 +150,12 @@ router.put(
   [body("absentDaysSL")],
   [body("numberOfPL")],
   [body("absentDaysPL")],
+  [body("otherAllowance")],
+  [body("otEarnings")],
+  [body("incentives")],
+  [body("reimbursement")],
+  [body("advances")],
+  [body("tdsOther")],
 
   editAttendanceData
 );

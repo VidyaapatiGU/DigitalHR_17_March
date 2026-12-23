@@ -303,6 +303,12 @@
                       </div>
                     </div>
                     <div class="row border-bottom border-dark">
+                      <div class="border-end border-dark col-7 d-flex align-items-center source-700">
+                        Other Allowance
+                      </div>
+                      <div class="col-5 d-flex align-items-center source-500">{{ payableOtherAllowance }}</div>
+                    </div>
+                    <div class="row border-bottom border-dark">
                       <div
                         class="border-end border-dark col-7 d-flex align-items-center source-700"
                       >
@@ -319,6 +325,12 @@
                         Overtime Wages
                       </div>
                       <div class="col-5 d-flex align-items-center source-500">{{ otEarnings }}</div>
+                    </div>
+                    <div class="row border-bottom border-dark">
+                      <div class="border-end border-dark col-7 d-flex align-items-center source-700">
+                        Incentives
+                      </div>
+                      <div class="col-5 d-flex align-items-center source-500">{{ incentives }}</div>
                     </div>
                     <div class="row">
                       <div
@@ -571,6 +583,7 @@ export default {
       payableFoodAllow: '',
       payableOtherAllowance: '',
       otEarnings: '',
+      incentives: 0,
       reimbursement: '',
       grossSalary: '',
       esi: '',
@@ -640,7 +653,7 @@ export default {
       }
       console.log(calAtendence);
       console.log(this.employee.gross);
-      this.calculateSalary(this.employee.gross, this.attendance.totalWorkingDays, calAtendence);
+      this.calculateSalary(this.employee.gross, this.attendance.totalWorkingDays, calAtendence, this.attendance);
 
       //  console.log('employee: ', this.employee);
       //  console.log('attendance: ', this.attendance);
@@ -669,7 +682,7 @@ export default {
   setup() {},
 
   methods: {
-    calculateSalary(gross, days, attendance) {
+    calculateSalary(gross, days, attendance, monthlyInputs = {}) {
       const payroll = calculatePayroll({
         components: {
           basic: this.employee.basic,
@@ -677,11 +690,17 @@ export default {
           da: this.employee.da,
           conveyance: this.employee.conveyance,
           foodAllow: this.employee.food_allow,
+          otherAllowance: monthlyInputs.otherAllowance,
         },
         periodDays: days,
         payableDays: attendance,
-        esiEligible: true,
+        esiEligible: Boolean(this.employee.esi),
         lwfEligible: this.employee.lwf === true,
+        otEarnings: monthlyInputs.otEarnings,
+        incentives: monthlyInputs.incentives,
+        reimbursement: monthlyInputs.reimbursement,
+        advances: monthlyInputs.advances,
+        tdsOther: monthlyInputs.tdsOther,
       });
 
       Object.assign(this, {
@@ -691,10 +710,11 @@ export default {
         minimum_FoodAllow: payroll.minimumFoodAllow,
         minimum_ConveyanceAllow: payroll.minimumConveyance,
         otherAllowance: payroll.payableOtherAllowance,
+        incentives: payroll.incentives,
         pfBasic: payroll.pfBasic,
         pf: payroll.pf,
         e_pf: roundCurrency(payroll.pfBasic * 0.13),
-        e_esic: 0,
+        e_esic: payroll.employerEsi,
         e_lwf: 30,
         payableBasic: payroll.payableBasic,
         payableDA: payroll.payableDA,

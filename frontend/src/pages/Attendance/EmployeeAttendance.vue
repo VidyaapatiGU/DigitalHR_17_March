@@ -678,124 +678,57 @@ export default {
     },
 
     downloadSalarySheet() {
-      console.log('downloadSalarySheet called');
-      // Create a worksheet from the JSON data
-
-      let tempItems = [];
-
-      for (let i = 0; i < this.originalItems.length; i++) {
-        const gross = this.originalItems[i].gross;
-        const days = this.originalItems[i].totalWorkingDays;
-        const attendance = this.originalItems[i].present;
-        console.log('DownloadSalary');
-        console.log(this.originalItems[i].numberOfLOP);
-
-        const basic = Math.round((gross * 40) / 100);
-        const hra = Math.round((gross * 30) / 100);
-        const DA = Math.round((gross * 10) / 100);
-        const conveyance = Math.round((gross * 10) / 100);
-        const FoodAllow = Math.round((gross * 10) / 100);
-
-        const payableBasic = Math.round((basic / days) * attendance);
-        const payableDA = Math.round((DA / days) * attendance);
-
-        let pfBasic = payableBasic + payableDA;
-        if (pfBasic > 15000) pfBasic = 15000;
-        const pf = Math.round((pfBasic * 12) / 100);
-        const e_pf = Math.round((pfBasic * 13) / 100);
-
-        const payableHra = Math.round((hra / days) * attendance);
-        const payableConveyance = Math.round((conveyance / days) * attendance);
-        const payableFoodAllow = Math.round((FoodAllow / days) * attendance);
-        const payableOtherAllowance = 0;
-        const otEarnings = 0;
-
-        const reimbursement = 0;
-
-        const grossSalary =
-          payableBasic +
-          payableDA +
-          payableHra +
-          payableConveyance +
-          payableFoodAllow +
-          payableOtherAllowance +
-          otEarnings +
-          reimbursement;
-
-        let esi = 0;
-        if (grossSalary <= 21000) esi = Math.round((grossSalary * 0.75) / 100);
-        let lwf = 0;
-
-        const tdsOther = 0;
-        const totalDeduction = esi + pf + lwf + tdsOther;
-
-        const netWages = grossSalary - totalDeduction;
-
-        tempItems.push({
-          name: this.originalItems[i].name,
-
-          minimum_basic: basic,
-          minimum_hra: hra,
-          minimum_DA: DA,
-          minimum_conveyance: conveyance,
-          minimum_FoodAllow: FoodAllow,
-          minimum_gross: gross,
-          daysInMonth: days,
-          attendance: attendance,
-          payableBasic: payableBasic,
-          payableDA: payableDA,
-          payableHra: payableHra,
-          payableConveyance: payableConveyance,
-          payableFoodAllow: payableFoodAllow,
-          payableOtherAllowance: payableOtherAllowance,
-          otEarnings: otEarnings,
-          reimbursement: reimbursement,
-          grossSalary: grossSalary,
-          esi: esi,
-          pf: pf,
-          lwf: lwf,
-          tdsOther: tdsOther,
-          totalDeduction: totalDeduction,
-          netWages: netWages,
+      const employees = Array.isArray(this.clientEmp?.data) ? this.clientEmp.data : [];
+      const byEmpNo = new Map(employees.map((employee) => [String(employee.emp_no || '').trim(), employee]));
+      const byEmail = new Map(employees.map((employee) => [String(employee.email || '').trim().toLowerCase(), employee]));
+      const tempItems = this.originalItems.map((item) => {
+        const employee = byEmpNo.get(String(item.emp_no || '').trim()) ||
+          byEmail.get(String(item.email || '').trim().toLowerCase()) || {};
+        const gross = Number(employee.gross || item.gross) || 0;
+        const payroll = calculatePayroll({
+          components: {
+            basic: employee.basic || gross * 0.4,
+            da: employee.da || gross * 0.1,
+            hra: employee.hra || gross * 0.3,
+            conveyance: employee.conveyance || gross * 0.1,
+            foodAllow: employee.food_allow || gross * 0.1,
+            otherAllowance: item.otherAllowance,
+          },
+          periodDays: Number(item.totalWorkingDays) || 0,
+          payableDays: Number(item.present) || 0,
+          esiEligible: Boolean(employee.esi),
+          lwfEligible: Boolean(employee.lwf),
+          otEarnings: item.otEarnings,
+          incentives: item.incentives,
+          reimbursement: item.reimbursement,
+          advances: item.advances,
+          tdsOther: item.tdsOther,
         });
-
-        /* tempItems.push({
-          name: this.originalItems[i].name,
-          minimum: {
-            minimum_basic: basic,
-            minimum_hra: hra,
-            minimum_DA: DA,
-            minimum_conveyance: conveyance,
-            minimum_FoodAllow: FoodAllow,
-            minimum_gross: gross,
-          },
-
-          daysInMonth: days,
-          attendance: attendance,
-          payable_Salary: {
-            payableBasic: payableBasic,
-            payableDA: payableDA,
-            payableHra: payableHra,
-            payableConveyance: payableConveyance,
-            payableFoodAllow: payableFoodAllow,
-            payableOtherAllowance: payableOtherAllowance,
-          },
-          deduction: {
-            otEarnings: otEarnings,
-            reimbursement: reimbursement,
-            grossSalary: grossSalary,
-            esi: esi,
-            pf: pf,
-            lwf: lwf,
-            tdsOther: tdsOther,
-            totalDeduction: totalDeduction,
-          },
-
-          netWages: netWages,
-        }); */
-      }
-
-      console.log('tempItems', tempItems);
+        return {
+          name: item.name,
+          minimum_gross: gross,
+          daysInMonth: item.totalWorkingDays,
+          attendance: payroll.payableDays,
+          PF_basic: payroll.pfBasic,
+          payableBasic: payroll.payableBasic,
+          payableDA: payroll.payableDA,
+          payableHra: payroll.payableHra,
+          payableConveyance: payroll.payableConveyance,
+          payableFoodAllow: payroll.payableFoodAllow,
+          payableOtherAllowance: payroll.payableOtherAllowance,
+          otEarnings: payroll.otEarnings,
+          incentives: payroll.incentives,
+          reimbursement: payroll.reimbursement,
+          grossSalary: payroll.grossSalary,
+          esi: payroll.esi,
+          pf: payroll.pf,
+          lwf: payroll.lwf,
+          advances: payroll.advances,
+          tdsOther: payroll.tdsOther,
+          totalDeduction: payroll.totalDeduction,
+          netWages: payroll.netWages,
+        };
+      });
 
       const worksheet = XLSX.utils.json_to_sheet(tempItems);
 
@@ -890,11 +823,17 @@ export default {
             da: empItem.da,
             conveyance: empItem.conveyance,
             foodAllow: empItem.food_allow,
+            otherAllowance: item.otherAllowance,
           },
           periodDays: days,
           payableDays: workedDays,
           esiEligible: Boolean(empItem.esi),
           lwfEligible: Boolean(empItem.lwf),
+          otEarnings: item.otEarnings,
+          incentives: item.incentives,
+          reimbursement: item.reimbursement,
+          advances: item.advances,
+          tdsOther: item.tdsOther,
         });
 
         tempItems.push({
@@ -917,6 +856,7 @@ export default {
           payableFoodAllow: payroll.payableFoodAllow,
           payableOtherAllowance: payroll.payableOtherAllowance,
           otEarnings: payroll.otEarnings,
+          incentives: payroll.incentives,
           reimbursement: payroll.reimbursement,
           grossSalary: payroll.grossSalary,
           esi: payroll.esi,
@@ -945,6 +885,7 @@ export default {
           '',
           '',
           'Minimum Rates of Wages Payable',
+          '',
           '',
           '',
           '',
@@ -982,6 +923,7 @@ export default {
           'Other Allow',
           'OT Earning',
           'Reimbursement',
+          'Incentives',
           'Gross Salary',
           'ESI',
           'PF',
@@ -1009,12 +951,13 @@ export default {
 
         { s: { r: 0, c: 19 }, e: { r: 0, c: 19 } }, // "OT Earnings"
         { s: { r: 0, c: 20 }, e: { r: 0, c: 20 } }, // "Reimbursement"
-        { s: { r: 0, c: 21 }, e: { r: 0, c: 21 } }, // "Gross Salary"
+        { s: { r: 0, c: 21 }, e: { r: 0, c: 21 } }, // "Incentives"
+        { s: { r: 0, c: 22 }, e: { r: 0, c: 22 } }, // "Gross Salary"
 
-        { s: { r: 0, c: 22 }, e: { r: 0, c: 27 } }, // "Deductions"
-        { s: { r: 0, c: 28 }, e: { r: 0, c: 28 } }, // "Net Wages"
-        { s: { r: 0, c: 29 }, e: { r: 0, c: 29 } }, // "Date of Payment"
-        { s: { r: 0, c: 30 }, e: { r: 0, c: 30 } }, // "Sign"
+        { s: { r: 0, c: 23 }, e: { r: 0, c: 28 } }, // "Deductions"
+        { s: { r: 0, c: 29 }, e: { r: 0, c: 29 } }, // "Net Wages"
+        { s: { r: 0, c: 30 }, e: { r: 0, c: 30 } }, // "Date of Payment"
+        { s: { r: 0, c: 31 }, e: { r: 0, c: 31 } }, // "Sign"
       ];
 
       const dataRows = tempItems.map((item) => [
@@ -1039,6 +982,7 @@ export default {
         item.payableOtherAllowance,
         item.otEarnings,
         item.reimbursement,
+        item.incentives,
         item.grossSalary,
         item.esi,
         item.pf,
@@ -1047,6 +991,8 @@ export default {
         item.tdsOther,
         item.totalDeduction,
         item.netWages,
+        '',
+        '',
       ]);
 
       XLSX.utils.sheet_add_aoa(worksheet, dataRows, { origin: -1 });
@@ -1069,6 +1015,15 @@ export default {
       const monthEnd = new Date(parsedYear, parsedMonth + 1, 0);
       const totalDaysInMonth = monthEnd.getDate();
       const employeeRows = Array.isArray(this.clientEmp?.data) ? this.clientEmp.data : [];
+      let configuredWeeklyOff = ['Sunday'];
+      try {
+        const weeklyOffResponse = await axiosClient.get(`/api/v1/settings/weekly_off/${this.user._id}`);
+        if (Array.isArray(weeklyOffResponse.data?.weeklyOff) && weeklyOffResponse.data.weeklyOff.length) {
+          configuredWeeklyOff = weeklyOffResponse.data.weeklyOff;
+        }
+      } catch (err) {
+        // Employee-specific schedules still work if no client default exists.
+      }
       const employeesByEmpNo = new Map(
         employeeRows
           .filter((emp) => emp && emp.emp_no != null)
@@ -1082,6 +1037,7 @@ export default {
 
       // Prepare employee rows
       let rows = [];
+      const dailyStatuses = [];
       for (let i = 0; i < this.originalItems.length; i++) {
         const item = this.originalItems[i];
         const empItem =
@@ -1097,34 +1053,48 @@ export default {
 
         // Attendance per day
         let dailyAttendance = [];
+        const weeklyOffDays = Array.isArray(empItem.weeklyOff) && empItem.weeklyOff.length
+          ? empItem.weeklyOff
+          : configuredWeeklyOff;
+        const normalizedWeeklyOff = new Set(weeklyOffDays.map((day) => String(day).trim().toLowerCase()));
         for (let d = 1; d <= totalDaysInMonth; d++) {
           // Determine status: Present, Absent, Weekly Off
           let status = 'P';
           // Weekly off logic
           const date = new Date(parsedYear, parsedMonth, d);
           const dayName = date.toLocaleString('en-US', { weekday: 'long' });
-          if (empItem.weeklyOff && empItem.weeklyOff.includes(dayName)) {
+          const isWeeklyOff = normalizedWeeklyOff.has(dayName.toLowerCase());
+          if (isWeeklyOff) {
             status = 'W/O';
           }
           // Absent logic
-          if (clDays.has(d) || slDays.has(d) || plDays.has(d) || lopDays.has(d)) status = 'A';
+          if (!isWeeklyOff && (clDays.has(d) || slDays.has(d) || plDays.has(d) || lopDays.has(d))) status = 'A';
           dailyAttendance.push(status);
         }
+        dailyStatuses.push(dailyAttendance);
 
         rows.push([
           i + 1,
           item.name || '',
           empItem.fatherHusband_name || '',
-          empItem.sex || '',
+          empItem.gender || empItem.sex || '',
           empItem.designation || '',
           ...dailyAttendance,
           item.remark || ''
         ]);
       }
 
+      const dailyTotalRow = (label, status) => {
+        const counts = Array.from({ length: totalDaysInMonth }, (_, dayIndex) =>
+          dailyStatuses.reduce((total, employeeDays) => total + (employeeDays[dayIndex] === status ? 1 : 0), 0)
+        );
+        const total = counts.reduce((sum, count) => sum + count, 0);
+        return ['', label, '', '', '', ...counts, `${total} total`];
+      };
+
       // Build headers for muster roll
       const headers = [
-        'Sr.No.', 'Name of workman', 'Fathers name', 'Sex', 'Nature of work',
+        'Sr.No.', 'Name of workman', 'Fathers name', 'Gender', 'Nature of work',
         ...Array.from({ length: totalDaysInMonth }, (_, i) => (i + 1).toString()),
         'Remark'
       ];
@@ -1148,7 +1118,7 @@ export default {
       worksheet.getRow(2).font = { bold: true, size: 14 };
 
       worksheet.addRow([]);
-      worksheet.addRow(['Name of Establishment: M/s/Bay 15']);
+      worksheet.addRow([`Name of Establishment: ${this.user?.name || '—'}`]);
       worksheet.addRow([]);
       worksheet.addRow([`Month: ${monthStart.toLocaleString('en-US', { month: 'long', year: 'numeric' })}`]);
       worksheet.addRow([]);
@@ -1169,6 +1139,9 @@ export default {
 
       // Add employee rows
       rows.forEach(row => worksheet.addRow(row));
+      worksheet.addRow(dailyTotalRow('TOTAL PRESENT', 'P'));
+      worksheet.addRow(dailyTotalRow('TOTAL W/O', 'W/O'));
+      worksheet.addRow(dailyTotalRow('TOTAL ABSENT', 'A'));
 
       // Style header row (should be row 8, not 10)
       const headerRow = worksheet.getRow(8);
@@ -1177,9 +1150,8 @@ export default {
 
       // Style title rows
       worksheet.getRow(2).font = { bold: true, size: 14 };
-      worksheet.getRow(3).font = { bold: true, size: 12 };
-      worksheet.getRow(5).font = { italic: true };
-      worksheet.getRow(7).font = { bold: true };
+      worksheet.getRow(4).font = { bold: true, size: 12 };
+      worksheet.getRow(6).font = { italic: true };
 
       // Set column widths
       worksheet.columns = [
@@ -1195,7 +1167,7 @@ export default {
       // Freeze first two columns (Sr.No. and Name of workman)
       worksheet.views = [{ state: 'frozen', xSplit: 2 }];
 
-      // Borders for header (row 8), filter row (row 9), and data
+      // Borders for the heading, employee rows, and totals.
       for (let r = 8; r <= worksheet.rowCount; r++) {
         worksheet.getRow(r).eachCell(cell => {
           cell.border = {
@@ -1204,6 +1176,13 @@ export default {
             bottom: { style: 'thin' },
             right: { style: 'thin' }
           };
+        });
+      }
+      for (let r = worksheet.rowCount - 2; r <= worksheet.rowCount; r += 1) {
+        const row = worksheet.getRow(r);
+        row.font = { bold: true };
+        row.eachCell((cell) => {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAF1FA' } };
         });
       }
 

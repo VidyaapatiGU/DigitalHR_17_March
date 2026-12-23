@@ -569,6 +569,12 @@ export default {
         'PL Dates (DD/MM/YYYY)',
         'numberOfLOP',
         'LOP Dates (DD/MM/YYYY)',
+        'otherAllowance',
+        'otEarnings',
+        'incentives',
+        'reimbursement',
+        'advances',
+        'tdsOther',
       ];
       const formatWorkbookDates = (value) => this.parseAbsentDays(value)
         .map((isoDate) => {
@@ -622,6 +628,12 @@ export default {
           formatWorkbookDates(attendance.absentDaysPL),
           attendance.numberOfLOP ?? '',
           formatWorkbookDates(attendance.absentDaysLOP),
+          Number(attendance.otherAllowance) || 0,
+          Number(attendance.otEarnings) || 0,
+          Number(attendance.incentives) || 0,
+          Number(attendance.reimbursement) || 0,
+          Number(attendance.advances) || 0,
+          Number(attendance.tdsOther) || 0,
         ];
       });
       const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
@@ -629,6 +641,7 @@ export default {
         { wch: 18 }, { wch: 30 }, { wch: 26 }, { wch: 12 }, { wch: 20 },
         { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 14 },
         { wch: 18 }, { wch: 14 }, { wch: 18 },
+        { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 14 },
       ];
       worksheet['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' };
 
@@ -909,6 +922,12 @@ export default {
             ? dates.split(',').filter(Boolean).length
             : Number(rawCount || 0);
         };
+        const getMoney = (row, keys) => {
+          const value = pickValue(row, keys);
+          if (value === undefined || value === null || String(value).trim() === '') return 0;
+          const parsed = Number(String(value).replace(/,/g, '').trim());
+          return Number.isFinite(parsed) ? parsed : 0;
+        };
         this.form.employeeData = jsonData.map((row) => {
           const absentDaysLOP = formatDateField(row, [
             "LOP Dates (DD/MM/YYYY)", "absentDatesLOP", "Absent Dates LOP", "absentDaysLOP", "AbsentDaysLOP",
@@ -936,6 +955,12 @@ export default {
             absentDaysSL,
             numberOfPL: getCount(row, ["numberOfPL", "NumberOfPL", "NoOfPL"], absentDaysPL),
             absentDaysPL,
+            otherAllowance: getMoney(row, ["otherAllowance", "Other Allowance", "other_allowance"]),
+            otEarnings: getMoney(row, ["otEarnings", "OT Earnings", "overtime", "Overtime"]),
+            incentives: getMoney(row, ["incentives", "Incentives", "performanceIncentive"]),
+            reimbursement: getMoney(row, ["reimbursement", "Reimbursement"]),
+            advances: getMoney(row, ["advances", "Advances"]),
+            tdsOther: getMoney(row, ["tdsOther", "TDS/Other", "otherDeductions", "Other Deductions"]),
           };
         });
 

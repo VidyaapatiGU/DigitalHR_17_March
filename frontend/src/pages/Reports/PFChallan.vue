@@ -132,6 +132,7 @@
 <script>
 import { toast } from 'vue3-toastify';
 import axiosClient from '../../axiosClient';
+import { calculateStatutoryWageBase, PF_WAGE_CEILING } from '../../utils/payroll';
 
 export default {
   name: 'PFChallan',
@@ -350,7 +351,7 @@ export default {
 
         const normalize = (v) => (v == null ? '' : String(v).trim());
 
-        // Build attendance map: emp_no -> { present, totalWorkingDays, name, gross }
+        // Build attendance map: emp_no -> period attendance and entered payroll extras.
         const attMap = new Map();
         let periodTotalDays = 0;
         attendanceRecords.forEach((rec) => {
@@ -369,18 +370,19 @@ export default {
               totalWorkingDays,
               name,
               gross,
+              otherAllowance: Number(rec.otherAllowance) || 0,
+              otEarnings: Number(rec.otEarnings) || 0,
             });
           } else {
             const existing = attMap.get(empNo);
             existing.present += present;
             existing.totalWorkingDays = Math.max(existing.totalWorkingDays, totalWorkingDays);
+            existing.otherAllowance += Number(rec.otherAllowance) || 0;
+            existing.otEarnings += Number(rec.otEarnings) || 0;
             if (!existing.name && name) existing.name = name;
             if (!existing.gross && gross) existing.gross = gross;
           }
         });
-
-        // PF wage ceiling
-        const PF_CEILING = 15000;
 
         const employeesByEmpNo = new Map(
           employees.map((emp) => [normalize(emp.emp_no), emp]).filter(([key]) => key)
@@ -405,14 +407,17 @@ export default {
               actualGross = Math.round((grossBase * presentDays) / totalDays);
             }
 
-            let pfBasic = Number(emp.pf_basic) || 0;
-            if (pfBasic > 0 && ncpDays > 0 && totalDays > 0) {
-              pfBasic = Math.round((pfBasic * presentDays) / totalDays);
-            }
-
-            // EPF wages — capped at 15000
-            const epfWagesBase = pfBasic > 0 ? pfBasic : Math.min(actualGross, PF_CEILING);
-            const epfWages = Math.min(epfWagesBase, PF_CEILING);
+            const payableRatio = totalDays > 0 ? Math.min(1, presentDays / totalDays) : 0;
+            const epfWagesBase = calculateStatutoryWageBase({
+              basic: (Number(emp.basic) || 0) * payableRatio,
+              da: (Number(emp.da) || 0) * payableRatio,
+              hra: (Number(emp.hra) || 0) * payableRatio,
+              conveyance: (Number(emp.conveyance) || 0) * payableRatio,
+              foodAllow: (Number(emp.food_allow) || 0) * payableRatio,
+              otherAllowance: att.otherAllowance,
+              otEarnings: att.otEarnings,
+            });
+            const epfWages = Math.min(epfWagesBase, PF_WAGE_CEILING);
             const epsWages = epfWages;
             const edliWages = epfWages;
 
@@ -451,8 +456,7 @@ export default {
 
     recalcRow(idx) {
       const row = this.challanRows[idx];
-      const PF_CEILING = 15000;
-      row.epfWages = Math.min(row.gross, PF_CEILING);
+      row.epfWages = Math.min(row.gross, PF_WAGE_CEILING);
       row.epsWages = row.epfWages;
       row.edliWages = row.epfWages;
       this.recalcContributions(idx);

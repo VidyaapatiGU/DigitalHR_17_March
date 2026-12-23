@@ -657,6 +657,8 @@ export default {
       if (['gross', 'gross_salary', 'gross_pay', 'gross_wage'].includes(cleanKey)) {
         return 'gross';
       }
+      if (['uan', 'uan_no', 'uan_number'].includes(cleanKey)) return 'uan_no';
+      if (['pf', 'pf_no', 'pf_number', 'pf_account_no'].includes(cleanKey)) return 'pf_no';
       if (['esic_no', 'esic_number', 'esic', 'esicnumber', 'ip_number', 'ip_no'].includes(cleanKey)) {
         return 'esic_no';
       }

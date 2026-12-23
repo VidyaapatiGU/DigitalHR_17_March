@@ -17,6 +17,12 @@ const AttendanceSchema = new Schema({
   gross: {
     type: Number,
   },
+  otherAllowance: { type: Number, default: 0 },
+  otEarnings: { type: Number, default: 0 },
+  incentives: { type: Number, default: 0 },
+  reimbursement: { type: Number, default: 0 },
+  advances: { type: Number, default: 0 },
+  tdsOther: { type: Number, default: 0 },
   lwf: {
     type: Boolean,
     default: false,

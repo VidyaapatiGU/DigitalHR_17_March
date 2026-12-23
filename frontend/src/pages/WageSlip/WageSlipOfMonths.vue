@@ -379,6 +379,14 @@
                           </div>
                         </div>
                         <div class="row border-bottom border-dark">
+                          <div class="border-end border-dark col-7 d-flex align-items-center source-700">
+                            Other Allowance
+                          </div>
+                          <div class="col-5 d-flex align-items-center source-500">
+                            {{ attendance.payableOtherAllowance }}
+                          </div>
+                        </div>
+                        <div class="row border-bottom border-dark">
                           <div
                             class="border-end border-dark col-7 d-flex align-items-center source-700"
                           >
@@ -396,6 +404,14 @@
                           </div>
                           <div class="col-5 d-flex align-items-center source-500">
                             {{ attendance.otEarnings }}
+                          </div>
+                        </div>
+                        <div class="row border-bottom border-dark">
+                          <div class="border-end border-dark col-7 d-flex align-items-center source-700">
+                            Incentives
+                          </div>
+                          <div class="col-5 d-flex align-items-center source-500">
+                            {{ attendance.incentives }}
                           </div>
                         </div>
                         <div class="row">
@@ -909,11 +925,17 @@ export default {
               da: this.employee.da,
               conveyance: this.employee.conveyance,
               foodAllow: this.employee.food_allow,
+              otherAllowance: this.attendanceData[i].otherAllowance,
             },
             periodDays: days,
             payableDays: attendance,
-            esiEligible: true,
+            esiEligible: Boolean(this.employee.esi),
             lwfEligible: this.employee.lwf === true,
+            otEarnings: this.attendanceData[i].otEarnings,
+            incentives: this.attendanceData[i].incentives,
+            reimbursement: this.attendanceData[i].reimbursement,
+            advances: this.attendanceData[i].advances,
+            tdsOther: this.attendanceData[i].tdsOther,
           });
 
           this.attendanceData[i].minimum_basic = payroll.minimumBasic;
@@ -925,7 +947,7 @@ export default {
           this.attendanceData[i].pfBasic = payroll.pfBasic;
           this.attendanceData[i].pf = payroll.pf;
           this.attendanceData[i].e_pf = roundCurrency(payroll.pfBasic * 0.13);
-          this.attendanceData[i].e_esic = 0;
+          this.attendanceData[i].e_esic = payroll.employerEsi;
           this.attendanceData[i].daysInMonth = days;
           this.attendanceData[i].attendance = payroll.payableDays;
           this.attendanceData[i].payableBasic = payroll.payableBasic;
@@ -935,6 +957,7 @@ export default {
           this.attendanceData[i].payableFoodAllow = payroll.payableFoodAllow;
           this.attendanceData[i].payableOtherAllowance = payroll.payableOtherAllowance;
           this.attendanceData[i].otEarnings = payroll.otEarnings;
+          this.attendanceData[i].incentives = payroll.incentives;
           this.attendanceData[i].reimbursement = payroll.reimbursement;
           this.attendanceData[i].grossSalary = payroll.grossSalary;
           this.attendanceData[i].esi = payroll.esi;
