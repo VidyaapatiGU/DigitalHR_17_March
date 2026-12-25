@@ -336,8 +336,6 @@
 </template>
 
 <script>
-import ExcelJS from 'exceljs';
-import * as XLSX from 'xlsx'; // Import the XLSX library
 import { saveAs } from 'file-saver';
 import Multiselect from 'vue-multiselect';
 import 'vue-multiselect/dist/vue-multiselect.css';
@@ -347,7 +345,7 @@ import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
-import { calculatePayroll } from '../../utils/payroll';
+import { calculatePayroll, calculatePayableDays } from '../../utils/payroll';
 
 import VueDatePicker from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -654,7 +652,8 @@ export default {
         },
         periodDays: 30,
         payableDays: 30,
-        esiEligible: Boolean(pESI),
+        pfEligible: this.user?.pf_enable !== false,
+        esiEligible: Boolean(pESI) && this.user?.esic_enable !== false,
         lwfEligible: Boolean(pLwf),
         advances: pAdvances,
         tdsOther: pTdsOther,
@@ -677,7 +676,8 @@ export default {
       this.CalculatePayableWage(basic, hra, DA, conveyance, FoodAllow);
     },
 
-    downloadSalarySheet() {
+    async downloadSalarySheet() {
+      const XLSX = await import('xlsx');
       const employees = Array.isArray(this.clientEmp?.data) ? this.clientEmp.data : [];
       const byEmpNo = new Map(employees.map((employee) => [String(employee.emp_no || '').trim(), employee]));
       const byEmail = new Map(employees.map((employee) => [String(employee.email || '').trim().toLowerCase(), employee]));
@@ -695,14 +695,24 @@ export default {
             otherAllowance: item.otherAllowance,
           },
           periodDays: Number(item.totalWorkingDays) || 0,
-          payableDays: Number(item.present) || 0,
-          esiEligible: Boolean(employee.esi),
+          payableDays: calculatePayableDays({
+            periodDays: Number(item.totalWorkingDays) || 0,
+            present: item.present,
+            numberOfLOP: item.numberOfLOP,
+            numberOfCL: item.numberOfCL,
+            numberOfSL: item.numberOfSL,
+            numberOfPL: item.numberOfPL,
+            leaveBalances: employee.leaves,
+          }),
+          pfEligible: this.user?.pf_enable !== false,
+          esiEligible: Boolean(employee.esi) && this.user?.esic_enable !== false,
           lwfEligible: Boolean(employee.lwf),
           otEarnings: item.otEarnings,
           incentives: item.incentives,
           reimbursement: item.reimbursement,
           advances: item.advances,
           tdsOther: item.tdsOther,
+          monthYear: item.month_year,
         });
         return {
           name: item.name,
@@ -751,7 +761,8 @@ export default {
       saveAs(blob, `SalarySheet-${this.items[0].month_year}.xlsx`);
     },
 
-    downloadSalarySheet2() {
+    async downloadSalarySheet2() {
+      const XLSX = await import('xlsx');
       const employeeRows = Array.isArray(this.clientEmp?.data) ? this.clientEmp.data : [];
       const employeesByEmpNo = new Map(
         employeeRows
@@ -777,43 +788,15 @@ export default {
         console.log('empItem: ', empItem);
         console.log('item: ', item);
         const days = Math.max(0, Number(item.totalWorkingDays) || 0);
-        const presentInput = item.present;
-        const hasPresentValue =
-          presentInput != null &&
-          String(presentInput).trim() !== '' &&
-          Number.isFinite(Number(presentInput));
-        const attendance = hasPresentValue ? Math.max(0, Number(presentInput)) : 0;
-
-        const clTaken = Math.max(0, Number(item.numberOfCL) || 0);
-        const slTaken = Math.max(0, Number(item.numberOfSL) || 0);
-        const plTaken = Math.max(0, Number(item.numberOfPL) || 0);
-
-        const getRemainingLeaveBalance = (type) => {
-          const rawBalance = empItem?.leaves?.[type]?.balance;
-          const parsed = Number(rawBalance);
-          return Number.isFinite(parsed) ? parsed : 0;
-        };
-
-        // If leave balance goes below 0, only the in-balance portion is treated as paid leave.
-        const eligiblePaidLeavesFromBalance = (taken, remainingBalance) => {
-          const eligible = Math.min(taken, taken + remainingBalance);
-          return Math.max(0, eligible);
-        };
-
-        const paidCL = eligiblePaidLeavesFromBalance(clTaken, getRemainingLeaveBalance('cl'));
-        const paidSL = eligiblePaidLeavesFromBalance(slTaken, getRemainingLeaveBalance('sl'));
-        const paidPL = eligiblePaidLeavesFromBalance(plTaken, getRemainingLeaveBalance('pl'));
-        const paidLeaveDays = paidCL + paidSL + paidPL;
-
-        const absentFromPresent = Math.max(0, days - attendance);
-        const paidLeaveDaysCapped = Math.min(paidLeaveDays, absentFromPresent);
-
-        const lopDays = Math.max(0, Number(item.numberOfLOP) || 0);
-        const workedDaysFallback = Math.max(0, days - lopDays);
-        let workedDays = hasPresentValue
-          ? Math.min(attendance + paidLeaveDaysCapped, days || attendance)
-          : workedDaysFallback;
-        if (days <= 0) workedDays = 0;
+        const workedDays = calculatePayableDays({
+          periodDays: days,
+          present: item.present,
+          numberOfLOP: item.numberOfLOP,
+          numberOfCL: item.numberOfCL,
+          numberOfSL: item.numberOfSL,
+          numberOfPL: item.numberOfPL,
+          leaveBalances: empItem.leaves,
+        });
 
         const gross = Number(empItem.gross) || 0;
         const payroll = calculatePayroll({
@@ -827,13 +810,15 @@ export default {
           },
           periodDays: days,
           payableDays: workedDays,
-          esiEligible: Boolean(empItem.esi),
+          pfEligible: this.user?.pf_enable !== false,
+          esiEligible: Boolean(empItem.esi) && this.user?.esic_enable !== false,
           lwfEligible: Boolean(empItem.lwf),
           otEarnings: item.otEarnings,
           incentives: item.incentives,
           reimbursement: item.reimbursement,
           advances: item.advances,
           tdsOther: item.tdsOther,
+          monthYear: item.month_year,
         });
 
         tempItems.push({

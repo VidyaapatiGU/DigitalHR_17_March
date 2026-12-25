@@ -15,8 +15,91 @@ export const prorateAmount = (amount, periodDays, payableDays) => {
   return roundCurrency((toNumber(amount) / days) * daysPayable);
 };
 
+export const calculatePayableDays = ({
+  periodDays,
+  present,
+  numberOfLOP = 0,
+  numberOfCL = 0,
+  numberOfSL = 0,
+  numberOfPL = 0,
+  leaveBalances = {},
+}) => {
+  const days = Math.max(0, toNumber(periodDays));
+  if (days === 0) return 0;
+
+  const hasExplicitLop =
+    numberOfLOP != null &&
+    String(numberOfLOP).trim() !== '' &&
+    Number.isFinite(Number(numberOfLOP));
+  if (hasExplicitLop) return days - clamp(numberOfLOP, 0, days);
+
+  const presentInput = present;
+  const hasPresentValue =
+    presentInput != null &&
+    String(presentInput).trim() !== '' &&
+    Number.isFinite(Number(presentInput));
+  const lopDays = clamp(numberOfLOP, 0, days);
+
+  if (!hasPresentValue) return Math.max(0, days - lopDays);
+
+  const presentDays = clamp(presentInput, 0, days);
+  const absentDays = Math.max(0, days - presentDays);
+  const unpaidAbsentDays = Math.min(absentDays, lopDays);
+  const availablePaidAbsences = Math.max(0, absentDays - unpaidAbsentDays);
+  const paidLeaveDays = [
+    ['cl', numberOfCL],
+    ['sl', numberOfSL],
+    ['pl', numberOfPL],
+  ].reduce((total, [type, rawTaken]) => {
+    const taken = Math.max(0, toNumber(rawTaken));
+    const balance = toNumber(leaveBalances?.[type]?.balance);
+    const eligible = Math.max(0, Math.min(taken, taken + balance));
+    return total + eligible;
+  }, 0);
+
+  return Math.min(days, presentDays + Math.min(paidLeaveDays, availablePaidAbsences));
+};
+
 export const PF_WAGE_CEILING = 25000;
+export const PREVIOUS_PF_WAGE_CEILING = 15000;
+export const PF_WAGE_CEILING_EFFECTIVE_MONTH = '2026-09';
 export const ESI_WAGE_CEILING = 21000;
+export const ESI_EMPLOYEE_EXEMPTION_DAILY_WAGE = 176;
+const MONTHLY_WAGE_DIVISOR = 26;
+
+const normalizeMonthKey = (monthYear) => {
+  if (!monthYear) return '';
+  const match = String(monthYear).match(/^(\d{4})[-/](\d{1,2})/);
+  if (match) return `${match[1]}-${String(match[2]).padStart(2, '0')}`;
+
+  const parsedDate = new Date(monthYear);
+  if (Number.isNaN(parsedDate.getTime())) return '';
+  return `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, '0')}`;
+};
+
+/**
+ * Calculates PF contribution wages for a wage month. September 2026 is split
+ * across the 16 days at the old ceiling and 14 days at the revised ceiling.
+ * The source monthly wage is prorated evenly because daily payroll detail is
+ * not stored in the attendance record.
+ */
+export const calculatePfContributionWage = (wageBase, monthYear) => {
+  const wages = Math.max(0, toNumber(wageBase));
+  const monthKey = normalizeMonthKey(monthYear);
+  if (!monthKey || monthKey > PF_WAGE_CEILING_EFFECTIVE_MONTH) {
+    return Math.min(wages, PF_WAGE_CEILING);
+  }
+  if (monthKey < PF_WAGE_CEILING_EFFECTIVE_MONTH) {
+    return Math.min(wages, PREVIOUS_PF_WAGE_CEILING);
+  }
+
+  const firstPeriodWages = wages * (16 / 30);
+  const secondPeriodWages = wages * (14 / 30);
+  return roundCurrency(
+    Math.min(firstPeriodWages, PREVIOUS_PF_WAGE_CEILING * (16 / 30)) +
+      Math.min(secondPeriodWages, PF_WAGE_CEILING * (14 / 30))
+  );
+};
 
 /**
  * Wage base under the 50% allowance rule. OT is included in remuneration;
@@ -44,13 +127,14 @@ export const calculateStatutoryWageBase = ({
 
 /**
  * Calculates the common payroll components used by wage slips and exports.
- * Policy values (PF ceiling, ESI threshold/rate and LWF amount) are kept here
- * so every view applies the same arithmetic and rounding rules.
+ * Policy values and date-specific wage ceilings are kept here so every view
+ * applies the same arithmetic and rounding rules.
  */
 export const calculatePayroll = ({
   components = {},
   periodDays,
   payableDays,
+  pfEligible = true,
   esiEligible = false,
   lwfEligible = false,
   lwfAmount = 10,
@@ -59,6 +143,7 @@ export const calculatePayroll = ({
   otEarnings = 0,
   reimbursement = 0,
   incentives = 0,
+  monthYear,
 }) => {
   const basic = toNumber(components.basic);
   const da = toNumber(components.da);
@@ -86,7 +171,21 @@ export const calculatePayroll = ({
     otherAllowance: payableOtherAllowance,
     otEarnings,
   });
-  const pfBasic = Math.min(PF_WAGE_CEILING, Math.max(0, statutoryWageBase));
+  // For monthly-rated employees, ESIC's low-wage exemption uses the full
+  // monthly rate divided by 26, even when this month's pay is prorated.
+  const monthlyStatutoryWageBase = calculateStatutoryWageBase({
+    basic,
+    da,
+    hra,
+    conveyance,
+    foodAllow,
+    otherAllowance: components.otherAllowance,
+    otEarnings,
+  });
+  const averageDailyWage = monthlyStatutoryWageBase / MONTHLY_WAGE_DIVISOR;
+  const esiEmployeeContributionExempt =
+    averageDailyWage <= ESI_EMPLOYEE_EXEMPTION_DAILY_WAGE;
+  const pfBasic = pfEligible ? calculatePfContributionWage(statutoryWageBase, monthYear) : 0;
   const pf = roundCurrency(pfBasic * 0.12);
   const grossSalary = roundCurrency(
     payableBasic +
@@ -100,10 +199,15 @@ export const calculatePayroll = ({
       toNumber(reimbursement)
   );
   const esiWages = statutoryWageBase;
-  const esi =
-    esiEligible && esiWages <= ESI_WAGE_CEILING ? roundCurrency(esiWages * 0.0075) : 0;
+  // An enrolled employee remains covered through the contribution period if
+  // wages cross the ceiling during it. Enrollment status is stored on the
+  // employee record; don't silently stop contributions mid-period here.
+  const esiCovered = Boolean(esiEligible);
+  const esi = esiCovered && !esiEmployeeContributionExempt
+    ? roundCurrency(esiWages * 0.0075)
+    : 0;
   const employerEsi =
-    esiEligible && esiWages <= ESI_WAGE_CEILING ? roundCurrency(esiWages * 0.0325) : 0;
+    esiCovered ? roundCurrency(esiWages * 0.0325) : 0;
   const payableDaysNumber = clamp(payableDays, 0, Math.max(0, toNumber(periodDays)));
   const lwf = lwfEligible && payableDaysNumber > 0 ? toNumber(lwfAmount) : 0;
   const totalDeduction = roundCurrency(
@@ -126,6 +230,8 @@ export const calculatePayroll = ({
     incentives: toNumber(incentives),
     statutoryWageBase,
     esiWages,
+    averageDailyWage,
+    esiEmployeeContributionExempt: esiCovered && esiEmployeeContributionExempt,
     pfBasic,
     pf,
     esi,

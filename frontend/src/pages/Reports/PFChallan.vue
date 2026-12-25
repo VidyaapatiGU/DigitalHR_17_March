@@ -21,12 +21,15 @@
           </select>
         </div>
         <div class="col-md-3 mt-2">
-          <button class="btn btn-primary btn-sm w-100" @click="generateChallan" :disabled="loading || periodsLoading || !selectedPeriod">
+          <button class="btn btn-primary btn-sm w-100" @click="generateChallan" :disabled="loading || periodsLoading || !selectedPeriod || pfDisabled">
             <span v-if="loading" class="spinner-border spinner-border-sm me-1"></span>
             <i v-else class="bi bi-gear me-1"></i>
             Generate PF Challan
           </button>
         </div>
+      </div>
+      <div v-if="pfDisabled" class="alert alert-info mt-3 py-2">
+        Provident Fund is disabled for this client. Enable PF in client settings before generating a challan.
       </div>
       <div v-if="errorMsg" class="alert alert-danger mt-3 py-2">{{ errorMsg }}</div>
     </div>
@@ -132,7 +135,7 @@
 <script>
 import { toast } from 'vue3-toastify';
 import axiosClient from '../../axiosClient';
-import { calculateStatutoryWageBase, PF_WAGE_CEILING } from '../../utils/payroll';
+import { calculateStatutoryWageBase, calculatePfContributionWage } from '../../utils/payroll';
 
 export default {
   name: 'PFChallan',
@@ -156,6 +159,9 @@ export default {
     };
   },
   computed: {
+    pfDisabled() {
+      return this.user?.pf_enable === false;
+    },
     yearOptions() {
       const curr = new Date().getFullYear();
       return Array.from({ length: 6 }, (_, i) => curr - i);
@@ -305,6 +311,10 @@ export default {
     },
 
     async generateChallan() {
+      if (this.pfDisabled) {
+        this.errorMsg = 'Provident Fund is disabled for this client.';
+        return;
+      }
       this.loading = true;
       this.errorMsg = '';
       try {
@@ -368,6 +378,10 @@ export default {
             attMap.set(empNo, {
               present,
               totalWorkingDays,
+              numberOfLOP: Number(rec.numberOfLOP) || 0,
+              numberOfCL: Number(rec.numberOfCL) || 0,
+              numberOfSL: Number(rec.numberOfSL) || 0,
+              numberOfPL: Number(rec.numberOfPL) || 0,
               name,
               gross,
               otherAllowance: Number(rec.otherAllowance) || 0,
@@ -377,6 +391,10 @@ export default {
             const existing = attMap.get(empNo);
             existing.present += present;
             existing.totalWorkingDays = Math.max(existing.totalWorkingDays, totalWorkingDays);
+            existing.numberOfLOP += Number(rec.numberOfLOP) || 0;
+            existing.numberOfCL += Number(rec.numberOfCL) || 0;
+            existing.numberOfSL += Number(rec.numberOfSL) || 0;
+            existing.numberOfPL += Number(rec.numberOfPL) || 0;
             existing.otherAllowance += Number(rec.otherAllowance) || 0;
             existing.otEarnings += Number(rec.otEarnings) || 0;
             if (!existing.name && name) existing.name = name;
@@ -398,16 +416,15 @@ export default {
             const name = (emp.name || att.name || '').toUpperCase();
 
             const totalDays = att.totalWorkingDays || periodTotalDays || 30;
-            const presentDays = att.present || 0;
-            const ncpDays = Math.max(0, totalDays - presentDays);
+            const payableDays = Math.max(0, totalDays - Math.min(totalDays, att.numberOfLOP));
+            const ncpDays = Math.max(0, totalDays - payableDays);
 
             const grossBase = Number(att.gross || emp.gross) || 0;
-            let actualGross = grossBase;
-            if (ncpDays > 0 && totalDays > 0) {
-              actualGross = Math.round((grossBase * presentDays) / totalDays);
-            }
+            const actualGross = totalDays > 0
+              ? Math.round((grossBase * payableDays) / totalDays)
+              : 0;
 
-            const payableRatio = totalDays > 0 ? Math.min(1, presentDays / totalDays) : 0;
+            const payableRatio = totalDays > 0 ? Math.min(1, payableDays / totalDays) : 0;
             const epfWagesBase = calculateStatutoryWageBase({
               basic: (Number(emp.basic) || 0) * payableRatio,
               da: (Number(emp.da) || 0) * payableRatio,
@@ -417,7 +434,10 @@ export default {
               otherAllowance: att.otherAllowance,
               otEarnings: att.otEarnings,
             });
-            const epfWages = Math.min(epfWagesBase, PF_WAGE_CEILING);
+            const epfWages = calculatePfContributionWage(
+              epfWagesBase,
+              `${year}-${paddedMonth}`
+            );
             const epsWages = epfWages;
             const edliWages = epfWages;
 
@@ -455,11 +475,9 @@ export default {
     },
 
     recalcRow(idx) {
-      const row = this.challanRows[idx];
-      row.epfWages = Math.min(row.gross, PF_WAGE_CEILING);
-      row.epsWages = row.epfWages;
-      row.edliWages = row.epfWages;
-      this.recalcContributions(idx);
+      // Gross remuneration is not the statutory PF wage base. Editing gross
+      // must not overwrite EPF/EPS/EDLI wages with an unrelated amount.
+      this.onEdit(idx);
     },
 
     recalcContributions(idx) {

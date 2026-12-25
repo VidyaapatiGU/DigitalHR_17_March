@@ -307,7 +307,6 @@ import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
-import { de } from 'element-plus/es/locales.mjs';
 
 export default {
   name: 'UploadXl',

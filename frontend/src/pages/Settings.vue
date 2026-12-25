@@ -49,6 +49,52 @@
   transition: var(--transition-fast);
 }
 .btn-submit:hover { background: var(--primary-light); transform: translateY(-1px); }
+
+.settings-main-content {
+  padding: clamp(0.75rem, 3vw, 1.5rem) !important;
+}
+
+.settings-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-table-wrap .table {
+  min-width: 680px;
+  margin: 0;
+}
+
+.weekly-off-modal .modal-dialog {
+  width: calc(100% - 1rem);
+  max-width: 32rem;
+  margin: 0.5rem auto;
+}
+
+.notice-hours-modal .modal-body {
+  max-height: calc(100dvh - 170px);
+  overflow-y: auto;
+}
+
+.notice-time-row {
+  flex-wrap: wrap;
+}
+
+.notice-time-row .time-input {
+  flex: 1 1 120px;
+  min-width: min(120px, 100%);
+  width: auto;
+}
+
+@media (max-width: 576px) {
+  .page-header-bar { padding: 0.75rem 1rem; }
+  .notice-hours-modal .modal-body { padding: 1rem !important; }
+  .notice-hours-modal .modal-footer { gap: 0.5rem; }
+  .notice-hours-modal .modal-footer > button { flex: 1 1 auto; }
+}
 </style>
 
 <template>
@@ -891,7 +937,7 @@
 
  <!-- Notice of Hours Modal -->
 <div
-  class="modal fade"
+  class="modal fade notice-hours-modal"
   id="ModalNoticeOfHours"
   tabindex="-1"
   aria-labelledby="ModalNoticeOfHoursLabel"
@@ -911,12 +957,12 @@
         <!-- Working General - CANNOT BE REMOVED -->
         <div class="mb-3">
           <label class="form-label mb-2">General Shift (required)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input v-model="noticeOfHours.workingGeneralStart" type="time" class="form-control" />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input v-model="noticeOfHours.workingGeneralEnd" type="time" class="form-control" />
             </div>
           </div>
@@ -925,8 +971,8 @@
         <!-- Working Shift 1 -->
         <div class="mb-3" v-if="noticeOfHours.shift1Start || noticeOfHours.shift1End">
           <label class="form-label mb-2">Shift 1 (optional)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.shift1Start" 
                 @input="noticeOfHours.shift1Start = $event.target.value"
@@ -935,7 +981,7 @@
               />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.shift1End" 
                 @input="noticeOfHours.shift1End = $event.target.value"
@@ -952,8 +998,8 @@
         <!-- Working Shift 2 -->
         <div class="mb-3" v-if="noticeOfHours.shift2Start || noticeOfHours.shift2End">
           <label class="form-label mb-2">Shift 2 (optional)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.shift2Start" 
                 @input="noticeOfHours.shift2Start = $event.target.value"
@@ -962,7 +1008,7 @@
               />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.shift2End" 
                 @input="noticeOfHours.shift2End = $event.target.value"
@@ -979,8 +1025,8 @@
         <!-- Working Shift 3 -->
         <div class="mb-3" v-if="noticeOfHours.shift3Start || noticeOfHours.shift3End">
           <label class="form-label mb-2">Shift 3 (optional)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.shift3Start" 
                 @input="noticeOfHours.shift3Start = $event.target.value"
@@ -989,7 +1035,7 @@
               />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.shift3End" 
                 @input="noticeOfHours.shift3End = $event.target.value"
@@ -1006,12 +1052,12 @@
         <!-- Extra Working Shifts (4+) -->
         <div v-for="(s, idx) in noticeOfHours.extraShifts" :key="`extra-shift-${idx}`" class="mb-3">
           <label class="form-label mb-2">Shift {{ 1 + idx }} (optional)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input v-model="s.start" type="time" class="form-control" />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input v-model="s.end" type="time" class="form-control" />
             </div>
             <button class="btn btn-sm btn-outline-danger ms-2" type="button" @click="removeExtraShift(idx)">
@@ -1035,12 +1081,12 @@
         <!-- Lunch General - CANNOT BE REMOVED -->
         <div class="mb-3">
           <label class="form-label mb-2">General Lunch (required)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input v-model="noticeOfHours.lunchGeneralStart" type="time" class="form-control" />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input v-model="noticeOfHours.lunchGeneralEnd" type="time" class="form-control" />
             </div>
           </div>
@@ -1049,8 +1095,8 @@
         <!-- Lunch Shift 1 -->
         <div class="mb-3" v-if="noticeOfHours.lunchShift1Start || noticeOfHours.lunchShift1End">
           <label class="form-label mb-2">Lunch Shift 1 (optional)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.lunchShift1Start" 
                 @input="noticeOfHours.lunchShift1Start = $event.target.value"
@@ -1059,7 +1105,7 @@
               />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.lunchShift1End" 
                 @input="noticeOfHours.lunchShift1End = $event.target.value"
@@ -1076,8 +1122,8 @@
         <!-- Lunch Shift 2 -->
         <div class="mb-3" v-if="noticeOfHours.lunchShift2Start || noticeOfHours.lunchShift2End">
           <label class="form-label mb-2">Lunch Shift 2 (optional)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.lunchShift2Start" 
                 @input="noticeOfHours.lunchShift2Start = $event.target.value"
@@ -1086,7 +1132,7 @@
               />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.lunchShift2End" 
                 @input="noticeOfHours.lunchShift2End = $event.target.value"
@@ -1103,8 +1149,8 @@
         <!-- Lunch Shift 3 -->
         <div class="mb-3" v-if="noticeOfHours.lunchShift3Start || noticeOfHours.lunchShift3End">
           <label class="form-label mb-2">Lunch Shift 3 (optional)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.lunchShift3Start" 
                 @input="noticeOfHours.lunchShift3Start = $event.target.value"
@@ -1113,7 +1159,7 @@
               />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input 
                 :value="noticeOfHours.lunchShift3End" 
                 @input="noticeOfHours.lunchShift3End = $event.target.value"
@@ -1130,12 +1176,12 @@
         <!-- Extra Lunch Shifts (4+) -->
         <div v-for="(s, idx) in noticeOfHours.extraLunchShifts" :key="`extra-lunch-${idx}`" class="mb-3">
           <label class="form-label mb-2">Lunch Shift {{ 1 + idx }} (optional)</label>
-          <div class="d-flex align-items-center gap-2">
-            <div class="time-input" style="width: 140px">
+          <div class="d-flex align-items-center gap-2 notice-time-row">
+            <div class="time-input">
               <input v-model="s.start" type="time" class="form-control" />
             </div>
             <span class="text-muted">to</span>
-            <div class="time-input" style="width: 140px">
+            <div class="time-input">
               <input v-model="s.end" type="time" class="form-control" />
             </div>
             <button class="btn btn-sm btn-outline-danger ms-2" type="button" @click="removeExtraLunchShift(idx)">
@@ -1200,8 +1246,8 @@
 
     <div class="overflow-y-hidden pb-5 h-100">
       <div class="h-100 overflow-y-auto">
-        <div class="p-4">
-          <div class="mt-5 mb-3 row justify-content-between">
+        <div class="p-4 settings-main-content">
+          <div class="settings-table-wrap mt-4">
             <table class="table table-bordered table-striped">
               <thead class="table-dark">
                 <tr>
@@ -1505,8 +1551,6 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../axiosClient';
 import { saveAs } from 'file-saver';
-import * as XLSX from 'xlsx';
-import ExcelJS from 'exceljs';
 import { Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun, AlignmentType, BorderStyle, WidthType } from 'docx';
 
 export default {
@@ -2969,8 +3013,9 @@ export default {
     }
   },
 
-downloadWeeklyHolidayExcel() {
+async downloadWeeklyHolidayExcel() {
       try {
+        const ExcelJS = (await import('exceljs')).default;
         if (this.employeeHolidayAssignments.length === 0) {
           toast.error('No assignments to download!', { autoClose: 1000 });
           return;

@@ -21,6 +21,17 @@
         <span class="spinner-border spinner-border-sm"></span> Updating workspace…
       </div>
 
+      <section v-else-if="loadError" class="dashboard-error" role="alert">
+        <span class="dashboard-error__icon"><i class="bi bi-cloud-slash"></i></span>
+        <div>
+          <h2>Workspace data couldn’t be loaded</h2>
+          <p>Check your connection and try again. Your dashboard values haven’t been updated.</p>
+        </div>
+        <button class="refresh-button" type="button" @click="loadDashboard">
+          <i class="bi bi-arrow-clockwise"></i> Try again
+        </button>
+      </section>
+
       <template v-else>
         <section class="metric-grid" aria-label="Workspace summary">
           <article v-for="metric in metrics" :key="metric.label" class="metric-card">
@@ -46,6 +57,11 @@
               <span class="empty-icon"><i class="bi bi-bar-chart-line"></i></span>
               <strong>No workforce data yet</strong>
               <span>Add employees to see monthly hiring trends.</span>
+            </div>
+            <div v-else-if="!monthlyJoiners.hasHistoricalJoinDates" class="chart-empty">
+              <span class="empty-icon"><i class="bi bi-calendar2-x"></i></span>
+              <strong>Joining dates needed</strong>
+              <span>{{ monthlyJoiners.description }}</span>
             </div>
             <div v-else class="chart-canvas chart-canvas-wide"><canvas ref="joinersCanvas" aria-label="Monthly employee joiners chart"></canvas></div>
           </article>
@@ -94,6 +110,7 @@
 import { markRaw, nextTick } from 'vue';
 import Chart from 'chart.js/auto';
 import axiosClient from '../axiosClient';
+import { countActiveUsersForClients, getActiveClientReferenceIds } from '../utils/dashboard';
 
 const CHART_COLORS = ['#4f6fe8', '#20a58e', '#efa94f', '#9274d4', '#d96882', '#4aa4bf'];
 const CHART_ACCENT = '#2563eb';
@@ -111,6 +128,7 @@ export default {
       clients: [],
       users: [],
       isLoading: true,
+      loadError: false,
       joinersChart: null,
       designationChart: null,
     };
@@ -141,16 +159,10 @@ export default {
       );
     },
     activeClientIds() {
-      return new Set(this.activeClients.flatMap(client => [client._id, client.user_id]
-        .filter(Boolean)
-        .map(id => String(typeof id === 'object' ? id._id : id))));
+      return getActiveClientReferenceIds(this.activeClients);
     },
     activeUsers() {
-      const clientDocumentIds = new Set(this.activeClients.map(client => String(client._id)));
-      return this.users.filter(user => {
-        const clientId = user.client_id?._id || user.client_id;
-        return user.active !== false && user.approved !== false && clientDocumentIds.has(String(clientId || ''));
-      });
+      return countActiveUsersForClients(this.users, this.activeClientIds);
     },
     joinedThisMonth() {
       const now = new Date();
@@ -169,7 +181,7 @@ export default {
       if (this.isAdmin) {
         return [
           { label: 'Active clients', value: this.activeClients.length, note: 'Approved organizations on the platform', icon: 'bi-buildings', tone: 'blue' },
-          { label: 'Active users', value: this.activeUsers.length, note: 'Users linked to active clients', icon: 'bi-person-lines-fill', tone: 'green' },
+          { label: 'Active users', value: this.activeUsers, note: 'Users linked to active clients', icon: 'bi-person-lines-fill', tone: 'green' },
           { label: 'Active employees', value: this.activeEmployees.length, note: 'Employees of active clients', icon: 'bi-person-check', tone: 'amber' },
           { label: 'Monthly gross', value: this.formatCurrency(this.monthlyGross), note: 'Combined gross salary estimate', icon: 'bi-currency-rupee', tone: 'violet' },
         ];
@@ -184,9 +196,10 @@ export default {
     monthlyJoiners() {
       const now = new Date();
       const currentMonths = Array.from({ length: 6 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 5 + index, 1));
-      const validJoinDates = this.activeEmployees
+      const parsedJoinDates = this.activeEmployees
         .map(employee => new Date(employee.date_of_joining))
         .filter(date => !Number.isNaN(date.getTime()));
+      const validJoinDates = parsedJoinDates.filter(date => date <= now);
       const countInMonths = months => months.map(month => validJoinDates.filter(joined =>
         joined.getMonth() === month.getMonth() && joined.getFullYear() === month.getFullYear()
       ).length);
@@ -201,8 +214,10 @@ export default {
         ? Array.from({ length: 6 }, (_, index) => new Date(latestJoinDate.getFullYear(), latestJoinDate.getMonth() - 5 + index, 1))
         : currentMonths;
       const monthLabel = date => new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(date);
-      const description = validJoinDates.length === 0
-        ? 'Employee joining dates are needed to show hiring trends.'
+      const description = parsedJoinDates.length === 0
+        ? 'Add a valid joining date to at least one employee to show hiring trends.'
+        : validJoinDates.length === 0
+          ? 'No past joining dates are available. Check the employee joining dates.'
         : useLatestRecordedPeriod
           ? `No hires in the last six months. Showing the latest hiring period: ${monthLabel(months[0])} – ${monthLabel(months[5])}.`
           : 'Employees who joined in the last six months.';
@@ -210,6 +225,7 @@ export default {
         labels: months.map(monthLabel),
         values: useLatestRecordedPeriod ? countInMonths(months) : currentValues,
         description,
+        hasHistoricalJoinDates: validJoinDates.length > 0,
       };
     },
     designationMix() {
@@ -240,6 +256,7 @@ export default {
       this.employees = [];
       this.clients = [];
       this.users = [];
+      this.loadError = false;
       try {
         if (!localStorage.getItem('token')) {
           this.$router.push('/login');
@@ -264,6 +281,7 @@ export default {
         }
       } catch (error) {
         console.error('Could not refresh dashboard data:', error.response?.data?.message || error.message);
+        this.loadError = true;
       } finally {
         this.isLoading = false;
         await nextTick();
@@ -339,6 +357,11 @@ export default {
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .dashboard-loading { min-height: 220px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); }
+.dashboard-error { min-height: 180px; display: flex; align-items: center; gap: 16px; padding: 22px; border: 1px solid #fecaca; border-radius: 15px; background: #fff7f7; color: #991b1b; }
+.dashboard-error__icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 13px; background: #fee2e2; color: #b91c1c; font-size: 19px; }
+.dashboard-error h2 { margin: 0; color: #7f1d1d; font-size: 15px; font-weight: 720; }
+.dashboard-error p { margin: 5px 0 0; color: #991b1b; font-size: 12px; }
+.dashboard-error .refresh-button { margin-left: auto; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 17px; }
 .metric-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--border-color); border-radius: 15px; background: var(--bg-surface); box-shadow: var(--shadow-sm); transition: background-color var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base); }
 .metric-icon { display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 46px; border-radius: 14px; font-size: 19px; }
@@ -374,5 +397,5 @@ export default {
 .quick-link-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; color: var(--primary-light); background: var(--primary-50); }
 .quick-link-icon.reports { color: var(--success); background: var(--success-light); }
 @media (max-width: 1050px) { .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chart-grid { grid-template-columns: minmax(0, 1fr); } .chart-card { min-height: 320px; } }
-@media (max-width: 650px) { .dashboard-scroll { padding: 19px 14px 26px; } .dashboard-hero { align-items: flex-start; flex-direction: column; } .hero-actions { width: 100%; justify-content: space-between; } .metric-grid { gap: 9px; } .metric-card { align-items: flex-start; gap: 9px; padding: 12px 10px; } .metric-icon { width: 36px; height: 36px; flex-basis: 36px; border-radius: 11px; font-size: 16px; } .metric-copy strong { font-size: 18px; } .metric-copy small { white-space: normal; } .chart-card { padding: 17px 14px 12px; } .chart-grid { gap: 10px; } .chart-heading { flex-direction: column; } .chart-canvas { height: 220px; } .chart-canvas-doughnut { height: 240px; } .dashboard-footer { grid-template-columns: 1fr; gap: 15px; padding: 18px 14px; } .quick-links { grid-template-columns: 1fr; } }
+@media (max-width: 650px) { .dashboard-scroll { padding: 19px 14px 26px; } .dashboard-hero { align-items: flex-start; flex-direction: column; } .hero-actions { width: 100%; justify-content: space-between; } .metric-grid { gap: 9px; } .metric-card { align-items: flex-start; gap: 9px; padding: 12px 10px; } .metric-icon { width: 36px; height: 36px; flex-basis: 36px; border-radius: 11px; font-size: 16px; } .metric-copy strong { font-size: 18px; } .metric-copy small { white-space: normal; } .chart-card { padding: 17px 14px 12px; } .chart-grid { gap: 10px; } .chart-heading { flex-direction: column; } .chart-canvas { height: 220px; } .chart-canvas-doughnut { height: 240px; } .dashboard-footer { grid-template-columns: 1fr; gap: 15px; padding: 18px 14px; } .quick-links { grid-template-columns: 1fr; } .dashboard-error { align-items: flex-start; flex-wrap: wrap; padding: 16px; } .dashboard-error .refresh-button { margin-left: 60px; } }
 </style>

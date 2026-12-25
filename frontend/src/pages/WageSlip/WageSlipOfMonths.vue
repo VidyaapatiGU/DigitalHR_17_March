@@ -305,12 +305,28 @@
                       <div
                         class="border-end border-dark col-3 d-flex align-items-center source-700"
                       >
-                        Total Attendance
+                        Days Present
                       </div>
                       <div
                         class="border-end border-dark col-3 d-flex align-items-center source-500"
                       >
                         {{ attendance.present }}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="border-bottom border-dark" style="padding: 0 11px">
+                    <div class="row">
+                      <div class="border-end border-dark col-3 d-flex align-items-center source-700">
+                        Payable Days
+                      </div>
+                      <div class="border-end border-dark col-3 d-flex align-items-center source-500">
+                        {{ attendance.attendance }}
+                      </div>
+                      <div class="border-end border-dark col-3 d-flex align-items-center source-700">
+                        LOP Days
+                      </div>
+                      <div class="border-end border-dark col-3 d-flex align-items-center source-500">
+                        {{ attendance.numberOfLOP || 0 }}
                       </div>
                     </div>
                   </div>
@@ -614,7 +630,7 @@ import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
-import { calculatePayroll, roundCurrency } from '../../utils/payroll';
+import { calculatePayroll, calculatePayableDays, roundCurrency } from '../../utils/payroll';
 
 export default {
   name: 'WageSlip',
@@ -916,7 +932,15 @@ export default {
         for (let i = 0; i < this.attendanceData.length; i++) {
           const gross = this.attendanceData[i].gross;
           const days = this.attendanceData[i].totalWorkingDays;
-          const attendance = this.attendanceData[i].present;
+          const attendance = calculatePayableDays({
+            periodDays: days,
+            present: this.attendanceData[i].present,
+            numberOfLOP: this.attendanceData[i].numberOfLOP,
+            numberOfCL: this.attendanceData[i].numberOfCL,
+            numberOfSL: this.attendanceData[i].numberOfSL,
+            numberOfPL: this.attendanceData[i].numberOfPL,
+            leaveBalances: this.employee.leaves,
+          });
 
           const payroll = calculatePayroll({
             components: {
@@ -929,13 +953,15 @@ export default {
             },
             periodDays: days,
             payableDays: attendance,
-            esiEligible: Boolean(this.employee.esi),
+            pfEligible: this.client?.pf_enable !== false,
+            esiEligible: Boolean(this.employee.esi) && this.client?.esic_enable !== false,
             lwfEligible: this.employee.lwf === true,
             otEarnings: this.attendanceData[i].otEarnings,
             incentives: this.attendanceData[i].incentives,
             reimbursement: this.attendanceData[i].reimbursement,
             advances: this.attendanceData[i].advances,
             tdsOther: this.attendanceData[i].tdsOther,
+            monthYear: this.attendanceData[i].month_year,
           });
 
           this.attendanceData[i].minimum_basic = payroll.minimumBasic;
@@ -946,7 +972,7 @@ export default {
           this.attendanceData[i].minimum_gross = gross;
           this.attendanceData[i].pfBasic = payroll.pfBasic;
           this.attendanceData[i].pf = payroll.pf;
-          this.attendanceData[i].e_pf = roundCurrency(payroll.pfBasic * 0.13);
+          this.attendanceData[i].e_pf = roundCurrency(payroll.pfBasic * 0.12);
           this.attendanceData[i].e_esic = payroll.employerEsi;
           this.attendanceData[i].daysInMonth = days;
           this.attendanceData[i].attendance = payroll.payableDays;

@@ -111,14 +111,17 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 import { ref } from 'vue';
-import { ElTable, ElPagination } from 'element-plus';
+import { ElTable, ElTableColumn, ElTag } from 'element-plus';
+import 'element-plus/theme-chalk/el-table.css';
+import 'element-plus/theme-chalk/el-tag.css';
 import { computed } from 'vue';
 
 export default {
   name: 'VueDataTable',
   components: {
     ElTable,
-    ElPagination,
+    ElTableColumn,
+    ElTag,
   },
 
   data() {

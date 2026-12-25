@@ -237,10 +237,26 @@
                     {{ attendance.totalWorkingDays }}
                   </div>
                   <div class="border-end border-dark col-3 d-flex align-items-center source-700">
-                    Total Attendance
+                    Days Present
                   </div>
                   <div class="border-end border-dark col-3 d-flex align-items-center source-500">
                     {{ attendance.present }}
+                  </div>
+                </div>
+              </div>
+              <div class="border-bottom border-dark" style="padding: 0 11px">
+                <div class="row">
+                  <div class="border-end border-dark col-3 d-flex align-items-center source-700">
+                    Payable Days
+                  </div>
+                  <div class="border-end border-dark col-3 d-flex align-items-center source-500">
+                    {{ payableDays }}
+                  </div>
+                  <div class="border-end border-dark col-3 d-flex align-items-center source-700">
+                    LOP Days
+                  </div>
+                  <div class="border-end border-dark col-3 d-flex align-items-center source-500">
+                    {{ attendance.numberOfLOP || 0 }}
                   </div>
                 </div>
               </div>
@@ -509,7 +525,7 @@ import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
-import { calculatePayroll, roundCurrency } from '../../utils/payroll';
+import { calculatePayroll, calculatePayableDays, roundCurrency } from '../../utils/payroll';
 
 export default {
   name: 'WageSlip',
@@ -586,6 +602,7 @@ export default {
       incentives: 0,
       reimbursement: '',
       grossSalary: '',
+      payableDays: 0,
       esi: '',
       lwf: '',
       e_pf: 0,
@@ -644,13 +661,15 @@ export default {
 
       console.log('wage slip');
       console.log(this.attendance);
-      let calAtendence = 0;
-      if (this.attendance.numberOfLOP > 0) {
-        // it is Loss of pay
-        calAtendence = this.attendance.totalWorkingDays - this.attendance.numberOfLOP;
-      } else {
-        calAtendence = this.attendance.totalWorkingDays;
-      }
+      const calAtendence = calculatePayableDays({
+        periodDays: this.attendance.totalWorkingDays,
+        present: this.attendance.present,
+        numberOfLOP: this.attendance.numberOfLOP,
+        numberOfCL: this.attendance.numberOfCL,
+        numberOfSL: this.attendance.numberOfSL,
+        numberOfPL: this.attendance.numberOfPL,
+        leaveBalances: this.employee.leaves,
+      });
       console.log(calAtendence);
       console.log(this.employee.gross);
       this.calculateSalary(this.employee.gross, this.attendance.totalWorkingDays, calAtendence, this.attendance);
@@ -694,13 +713,15 @@ export default {
         },
         periodDays: days,
         payableDays: attendance,
-        esiEligible: Boolean(this.employee.esi),
+        pfEligible: this.client?.pf_enable !== false,
+        esiEligible: Boolean(this.employee.esi) && this.client?.esic_enable !== false,
         lwfEligible: this.employee.lwf === true,
         otEarnings: monthlyInputs.otEarnings,
         incentives: monthlyInputs.incentives,
         reimbursement: monthlyInputs.reimbursement,
         advances: monthlyInputs.advances,
         tdsOther: monthlyInputs.tdsOther,
+        monthYear: this.attendance?.month_year,
       });
 
       Object.assign(this, {
@@ -710,10 +731,11 @@ export default {
         minimum_FoodAllow: payroll.minimumFoodAllow,
         minimum_ConveyanceAllow: payroll.minimumConveyance,
         otherAllowance: payroll.payableOtherAllowance,
+        payableDays: payroll.payableDays,
         incentives: payroll.incentives,
         pfBasic: payroll.pfBasic,
         pf: payroll.pf,
-        e_pf: roundCurrency(payroll.pfBasic * 0.13),
+        e_pf: roundCurrency(payroll.pfBasic * 0.12),
         e_esic: payroll.employerEsi,
         e_lwf: 30,
         payableBasic: payroll.payableBasic,

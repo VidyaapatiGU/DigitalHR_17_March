@@ -520,7 +520,6 @@ import axiosClient from '../../axiosClient';
 
 import VueDatePicker from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
-import { th } from 'element-plus/es/locales.mjs';
 
 export default {
   name: 'ManageAttendance',

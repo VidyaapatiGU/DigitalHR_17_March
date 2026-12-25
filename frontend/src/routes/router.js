@@ -1,60 +1,4 @@
 import { createWebHistory, createRouter } from 'vue-router';
-import Login from '../pages/Login.vue';
-import ClientLogin from '../pages/ClientLogin.vue';
-import EmpLogin from '../pages/EmpLogin.vue';
-import SignUp from '../pages/SignUp.vue';
-import MyAccount from '../pages/MyAccount.vue';
-
-import DashBoard from '../pages/DashBoard.vue';
-import Settings from '../pages/Settings.vue';
-import VueDataTable from '../pages/DataTable.vue';
-import Reports from '../pages/Reports/Reports.vue';
-import PFChallan from '../pages/Reports/PFChallan.vue';
-
-import DashboardView from '../views/DashboardView.vue';
-import DefaultView from '../views/DefaultView.vue';
-
-import OrganizationSetup from '../pages/OrganizationSetup.vue';
-
-import ManageUsers from '../pages/ManageUser/ManageUsers.vue';
-import AddUser from '../pages/ManageUser/AddUser.vue';
-import UpdateUser from '../pages/ManageUser/UpdateUser.vue';
-import ViewUser from '../pages/ManageUser/ViewUser.vue';
-import UpdateUserDocuments from '../pages/ManageUser/UpdateUserDocuments.vue';
-import UploadUserExcel from '../pages/ManageUser/UploadUserExcel.vue';
-
-import ManageClients from '../pages/ManageClients/ManageClients.vue';
-import AddClient from '../pages/ManageClients/AddClient.vue';
-import AddClientDetails from '../pages/ManageClients/AddClientDetails.vue';
-import UpdateClient from '../pages/ManageClients/UpdateClient.vue';
-import ViewClient from '../pages/ManageClients/ViewClient.vue';
-import ViewClientDocument from '../pages/ManageClients/ViewClientDocument.vue';
-//import UpdateDocuments from '../pages/ManageClients/UpdateDocuments.vue';
-import UpdateClientDocuments from '../pages/ManageClients/UpdateClientDocuments.vue';
-
-import AddEmployee from '../pages/ManageEmployees/AddEmployee.vue';
-import UpdateEmployee from '../pages/ManageEmployees/UpdateEmployee.vue';
-import ViewEmployee from '../pages/ManageEmployees/ViewEmployee.vue';
-import ManageEmployees from '../pages/ManageEmployees/ManageEmployees.vue';
-import EmployeesByClient from '../pages/ManageEmployees/EmployeesByClient.vue';
-import AddEmployeeBySuperAdmin from '../pages/ManageEmployees/AddEmployeeBySuperAdmin.vue';
-import UpdateEmployeeDocuments from '../pages/ManageEmployees/UpdateEmployeeDocuments.vue';
-import ViewEmployeeDocument from '../pages/ManageEmployees/ViewEmployeeDocument.vue';
-
-import UploadEmployeeExcel from '../pages/ManageEmployees/UploadEmployeeExcel.vue';
-import UploadClientExcel from '../pages/ManageClients/uploadClients.vue';
-
-import ManageAttendance from '../pages/Attendance/ManageAttendance.vue';
-import EmployeeAttendance from '../pages/Attendance/EmployeeAttendance.vue';
-import AddSingleAttendance from '../pages/Attendance/AddSingleAttendance.vue';
-import UploadAttendanceExcel from '../pages/Attendance/UploadAttendanceExcel.vue';
-
-import WageSlip from '../pages/WageSlip/WageSlip.vue';
-import WageSlipOfMonths from '../pages/WageSlip/WageSlipOfMonths.vue';
-
-import roughPage from '../pages/roughPage.vue';
-import roughPage2 from '../pages/roughPage2.vue';
-
 const routes = [
   {
     path: '/',
@@ -62,27 +6,27 @@ const routes = [
   },
   {
     path: '/',
-    component: DefaultView,
+    component: () => import('../views/DefaultView.vue'),
     children: [
       {
         path: '/login',
-        component: Login,
+        component: () => import('../pages/Login.vue'),
       },
       {
         path: '/client/login',
-        component: ClientLogin,
+        component: () => import('../pages/ClientLogin.vue'),
       },
       {
         path: '/employee/login',
-        component: EmpLogin,
+        component: () => import('../pages/EmpLogin.vue'),
       },
       {
         path: '/signup',
-        component: SignUp,
+        component: () => import('../pages/SignUp.vue'),
       },
       {
         path: '/view/document/:clientId/:docId',
-        component: ViewClientDocument,
+        component: () => import('../pages/ManageClients/ViewClientDocument.vue'),
         props: (route) => ({
           docId: route.params.docId,
           clientId: route.params.clientId,
@@ -90,7 +34,7 @@ const routes = [
       },
       {
         path: '/view/employee/document/:employeeId/:docId',
-        component: ViewEmployeeDocument,
+        component: () => import('../pages/ManageEmployees/ViewEmployeeDocument.vue'),
         props: (route) => ({
           docId: route.params.docId,
           employeeId: route.params.employeeId,
@@ -100,42 +44,42 @@ const routes = [
   },
   {
     path: '/',
-    component: DashboardView,
+    component: () => import('../views/DashboardView.vue'),
     children: [
       {
         path: '/rough',
-        component: roughPage,
+        component: () => import('../pages/roughPage.vue'),
       },
       {
         path: '/rough2',
-        component: roughPage2,
+        component: () => import('../pages/roughPage2.vue'),
       },
       {
         path: '/dashboard',
-        component: DashBoard,
+        component: () => import('../pages/DashBoard.vue'),
       },
       {
         path: '/reports',
-        component: Reports,
+        component: () => import('../pages/Reports/Reports.vue'),
       },
       {
         path: '/reports/pf-challan',
-        component: PFChallan,
+        component: () => import('../pages/Reports/PFChallan.vue'),
       },
       {
         path: '/setting',
-        component: Settings,
+        component: () => import('../pages/Settings.vue'),
       },
       {
         path: '/account',
-        component: MyAccount,
+        component: () => import('../pages/MyAccount.vue'),
         props: (route) => ({
           id: route.params.id,
         }),
       },
       {
         path: '/organization',
-        component: OrganizationSetup,
+        component: () => import('../pages/OrganizationSetup.vue'),
       },
       {
         path: '/teams',
@@ -151,23 +95,23 @@ const routes = [
       },
       {
         path: '/data/table',
-        component: VueDataTable,
+        component: () => import('../pages/DataTable.vue'),
       },
       {
         path: '/manage/users',
-        component: ManageUsers,
+        component: () => import('../pages/ManageUser/ManageUsers.vue'),
       },
       {
         path: '/add/user',
-        component: AddUser,
+        component: () => import('../pages/ManageUser/AddUser.vue'),
       },
       {
         path: '/upload/user/excel',
-        component: UploadUserExcel,
+        component: () => import('../pages/ManageUser/UploadUserExcel.vue'),
       },
       {
         path: '/wage/slip/:attandanceId/:email',
-        component: WageSlip,
+        component: () => import('../pages/WageSlip/WageSlip.vue'),
         props: (route) => ({
           attandanceId: route.params.attandanceId,
           email: route.params.email,
@@ -175,68 +119,68 @@ const routes = [
       },
       {
         path: '/wage/slip/of/months/:employeeId',
-        component: WageSlipOfMonths,
+        component: () => import('../pages/WageSlip/WageSlipOfMonths.vue'),
         props: (route) => ({
           employeeId: route.params.employeeId,
         }),
       },
       {
         path: '/update/user/:userId',
-        component: UpdateUser,
+        component: () => import('../pages/ManageUser/UpdateUser.vue'),
         props: (route) => ({
           userId: route.params.userId,
         }),
       },
       {
         path: '/update/user/documents/:userId',
-        component: UpdateUserDocuments,
+        component: () => import('../pages/ManageUser/UpdateUserDocuments.vue'),
         props: (route) => ({
           userId: route.params.userId,
         }),
       },
       {
         path: '/view/user/:userId',
-        component: ViewUser,
+        component: () => import('../pages/ManageUser/ViewUser.vue'),
         props: (route) => ({
           userId: route.params.userId,
         }),
       },
       {
         path: '/manage/clients',
-        component: ManageClients,
+        component: () => import('../pages/ManageClients/ManageClients.vue'),
       },
       {
         path: '/add/client/details/:userId',
-        component: AddClientDetails,
+        component: () => import('../pages/ManageClients/AddClientDetails.vue'),
         props: (route) => ({
           userId: route.params.userId,
         }),
       },
       {
         path: '/add/client',
-        component: AddClient,
+        component: () => import('../pages/ManageClients/AddClient.vue'),
       },
       {
         path: '/update/client/documents/:clientId',
-        component: UpdateClientDocuments,
+        component: () => import('../pages/ManageClients/UpdateClientDocuments.vue'),
         props: (route) => ({
           clientId: route.params.clientId,
         }),
       },
       {
         path: '/documents',
-        component: UpdateClientDocuments,
+        component: () => import('../pages/ManageClients/UpdateClientDocuments.vue'),
       },
       {
         path: '/update/client/:clientId',
-        component: UpdateClient,
+        component: () => import('../pages/ManageClients/UpdateClient.vue'),
         props: (route) => ({
           clientId: route.params.clientId,
         }),
       },
       {
         path: '/view/client/:clientId',
-        component: ViewClient,
+        component: () => import('../pages/ManageClients/ViewClient.vue'),
         props: (route) => ({
           clientId: route.params.clientId,
         }),
@@ -244,28 +188,28 @@ const routes = [
 
       {
         path: '/upload/excel',
-        component: UploadAttendanceExcel,
+        component: () => import('../pages/Attendance/UploadAttendanceExcel.vue'),
       },
       {
         path: '/upload/employee/excel',
-        component: UploadEmployeeExcel,
+        component: () => import('../pages/ManageEmployees/UploadEmployeeExcel.vue'),
       },
       {
         path: '/upload/client/excel',
-        component: UploadClientExcel,
+        component: () => import('../pages/ManageClients/uploadClients.vue'),
       },
       {
         path: '/add/single/attendance',
-        component: AddSingleAttendance,
+        component: () => import('../pages/Attendance/AddSingleAttendance.vue'),
       },
 
       {
         path: '/add/employee',
-        component: AddEmployee,
+        component: () => import('../pages/ManageEmployees/AddEmployee.vue'),
       },
       {
         path: '/add/employee/:clientId',
-        component: AddEmployee,
+        component: () => import('../pages/ManageEmployees/AddEmployee.vue'),
         props: (route) => ({
           clientId: route.params.clientId,
         }),
@@ -273,7 +217,7 @@ const routes = [
 
       {
         path: '/add/employee/by/super/admin/:clientId',
-        component: AddEmployeeBySuperAdmin,
+        component: () => import('../pages/ManageEmployees/AddEmployeeBySuperAdmin.vue'),
         props: (route) => ({
           clientId: route.params.clientId,
         }),
@@ -281,37 +225,37 @@ const routes = [
 
       {
         path: '/manage/employees',
-        component: ManageEmployees,
+        component: () => import('../pages/ManageEmployees/ManageEmployees.vue'),
       },
       {
         path: '/employee/attendance/:monthYear',
-        component: EmployeeAttendance,
+        component: () => import('../pages/Attendance/EmployeeAttendance.vue'),
         props: (route) => ({
           monthYear: route.params.monthYear,
         }),
       },
       {
         path: '/update/employee/documents/:employee_userId',
-        component: UpdateEmployeeDocuments,
+        component: () => import('../pages/ManageEmployees/UpdateEmployeeDocuments.vue'),
         props: (route) => ({
           employee_userId: route.params.employee_userId,
         }),
       },
       {
         path: '/manage/attendance',
-        component: ManageAttendance,
+        component: () => import('../pages/Attendance/ManageAttendance.vue'),
       },
 
       {
         path: '/update/employee/:employeeId',
-        component: UpdateEmployee,
+        component: () => import('../pages/ManageEmployees/UpdateEmployee.vue'),
         props: (route) => ({
           employeeId: route.params.employeeId,
         }),
       },
       {
         path: '/view/employee/:employeeId',
-        component: ViewEmployee,
+        component: () => import('../pages/ManageEmployees/ViewEmployee.vue'),
         props: (route) => ({
           employeeId: route.params.employeeId,
         }),
@@ -319,7 +263,7 @@ const routes = [
       {
         path: '/manage/employees/by/client/:client/:clientId',
         name: 'EmployeesByClient',
-        component: EmployeesByClient,
+        component: () => import('../pages/ManageEmployees/EmployeesByClient.vue'),
         props: (route) => ({
           clientId: route.params.clientId,
           client: route.params.client,

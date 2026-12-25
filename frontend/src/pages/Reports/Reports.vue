@@ -175,10 +175,9 @@
 import { toast } from 'vue3-toastify';
 import axiosClient from '../../axiosClient';
 import { saveAs } from 'file-saver';
-import * as XLSX from 'xlsx';
-import ExcelJS from 'exceljs';
 import { jsPDF } from 'jspdf';
 import { Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun, AlignmentType, BorderStyle, WidthType } from 'docx';
+import { calculatePayroll, calculatePayableDays } from '../../utils/payroll';
 
 export default {
   name: 'Reports',
@@ -783,6 +782,7 @@ export default {
     // ===== Weekly Holiday Excel (same as Settings.vue FORM XXVI) =====
     async downloadWeeklyHolidayExcel() {
       try {
+        const ExcelJS = (await import('exceljs')).default;
         // Always refresh to avoid using stale employee list
         await this.loadSettingsData();
 
@@ -976,6 +976,15 @@ export default {
     // ===== ESIC Challan Report =====
     async downloadEsicChallanReport() {
       try {
+        if (!this.user?.industry_type) {
+          toast.error('Sign in to a client workspace to download its ESIC report.', { autoClose: 2500 });
+          return;
+        }
+        if (this.user?.esic_enable === false) {
+          toast.info('ESIC is disabled for this client.', { autoClose: 2000 });
+          return;
+        }
+        const ExcelJS = (await import('exceljs')).default;
         const empRes = await axiosClient.get(`/api/v1/employee/client/${this.user._id}`);
         const employees = empRes.data.data || [];
         if (!employees.length) {
@@ -1011,18 +1020,15 @@ export default {
           return;
         }
 
-        const presentDaysMap = {};
+        const attendanceByEmp = new Map();
         const reasonMap = {};
         attendanceRecords.forEach(rec => {
           const empNo = rec.emp_no || rec.empCode || '';
           if (!empNo) return;
-          let presentCount = 0;
-          if (typeof rec.present === 'number') presentCount = rec.present;
-          else if (typeof rec.present === 'string' && rec.present.match(/^\d+$/)) presentCount = Number(rec.present);
-          presentDaysMap[String(empNo)] = (presentDaysMap[String(empNo)] || 0) + (presentCount || 0);
+          attendanceByEmp.set(String(empNo), rec);
 
           // Capture reason code / last working day for zero-present rows
-          if (presentCount === 0) {
+          if (Number(rec.present) === 0) {
             const reasonCode =
               rec.reasonCode ?? rec.reason_code ?? rec.reason ?? rec.reason_code_esic ?? '';
             const lastWorking =
@@ -1039,11 +1045,12 @@ export default {
         });
 
         // The selected period's attendance sheet is the source of truth here.
-        // Do not emit zero-day rows for employees hired after this month or
-        // employees omitted from that period's uploaded attendance.
+        // Include ESIC-enrolled staff with a saved attendance row, even when the
+        // IP number is missing, so the workbook makes incomplete registrations visible.
         const reportEmployees = employees.filter((emp) => {
           const empCode = emp.emp_no || emp.empCode || '';
-          return empCode && Object.prototype.hasOwnProperty.call(presentDaysMap, String(empCode));
+          const hasEsicIdentity = Boolean(emp.esi || emp.esic_no || emp.ip_number || emp.ipNumber);
+          return empCode && hasEsicIdentity && attendanceByEmp.has(String(empCode));
         });
         if (!reportEmployees.length) {
           toast.error('No employees match attendance records for the selected period.', { autoClose: 3000 });
@@ -1062,6 +1069,7 @@ export default {
 
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet('ESIC Challan');
+        const calendarDays = new Date(year, month, 0).getDate();
 
         worksheet.columns = [
           { header: 'IP Number (10 Digits)', key: 'ip_number', width: 18 },
@@ -1076,10 +1084,37 @@ export default {
           const empCode = emp.emp_no || emp.empCode || '';
           const ipNumber = emp.esic_no || emp.ip_number || emp.ipNumber || '';
           const name = emp.name || '';
-          const present = presentDaysMap[String(empCode)] ?? 0;
-          const totalWages = emp.gross ?? emp.gross_salary ?? emp.monthly_wages ?? emp.salary ?? '';
+          const attendance = attendanceByEmp.get(String(empCode)) || {};
+          const periodDays = Number(attendance.totalWorkingDays) || calendarDays;
+          const payableDays = calculatePayableDays({
+            periodDays,
+            present: attendance.present,
+            numberOfLOP: attendance.numberOfLOP,
+            numberOfCL: attendance.numberOfCL,
+            numberOfSL: attendance.numberOfSL,
+            numberOfPL: attendance.numberOfPL,
+            leaveBalances: emp.leaves,
+          });
+          const payroll = calculatePayroll({
+            components: {
+              basic: emp.basic,
+              da: emp.da,
+              hra: emp.hra,
+              conveyance: emp.conveyance,
+              foodAllow: emp.food_allow,
+              otherAllowance: attendance.otherAllowance,
+            },
+            periodDays,
+            payableDays,
+            pfEligible: this.user?.pf_enable !== false,
+            esiEligible: Boolean(emp.esi || ipNumber) && this.user?.esic_enable !== false,
+            otEarnings: attendance.otEarnings,
+            incentives: attendance.incentives,
+            reimbursement: attendance.reimbursement,
+            monthYear: `${year}-${paddedMonth}`,
+          });
           const reasonSource = reasonMap[String(empCode)] || {};
-          const reason = (present === 0) ? (reasonSource.reasonCode ?? emp.reason_code ?? '') : '';
+          const reason = (payroll.payableDays === 0) ? (reasonSource.reasonCode ?? emp.reason_code ?? '') : '';
           const lastWorkingRaw =
             reasonSource.lastWorkingDay ||
             emp.last_working_day ||
@@ -1090,8 +1125,8 @@ export default {
           worksheet.addRow({
             ip_number: ipNumber,
             ip_name: name,
-            present_days: present,
-            total_monthly_wages: totalWages,
+            present_days: payroll.payableDays,
+            total_monthly_wages: payroll.esiWages,
             reason_code: reason,
             last_working_day: lastWorking
           });
@@ -1182,6 +1217,7 @@ export default {
 
     async downloadEmployeesList() {
       try {
+        const ExcelJS = (await import('exceljs')).default;
         const res = await axiosClient.get(`/api/v1/employee/client/${this.user._id}`);
         const employees = res.data.data || [];
 
