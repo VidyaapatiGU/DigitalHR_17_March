@@ -57,25 +57,25 @@ export default {
 
   async created() {
     this.getCurrent();
-    console.log(this.ropTeam);
+
     this.team = this.propTeam;
   },
 
   methods: {
     async handleUpdate(Team) {
-      console.log('handleUpdate called: ', Team);
+
       this.showDeleteModal = true;
     },
 
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
         if (!token) {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

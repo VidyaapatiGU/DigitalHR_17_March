@@ -298,72 +298,6 @@
     </div>
   </div>
 
-  <div
-    class="modal fade"
-    id="ModalNotification"
-    tabindex="-1"
-    aria-labelledby="ModalNotificationLabel"
-    aria-hidden="true"
-  >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title source-400" id="ModalNotificationLabel">Notification</h5>
-          <button
-            type="button"
-            class="btn-close"
-            data-bs-dismiss="modal"
-            aria-label="Close"
-          ></button>
-        </div>
-        <div class="modal-body">
-          <div class="w-100" v-for="notification in notifications" :key="notification">
-            <div class="w-100 p-2">
-              <div
-                v-if="notification.type == 'success'"
-                class="w-100 rounded d-flex align-items-center"
-              >
-                <div class="w-100 border border-success rounded-4 py-1 px-2">
-                  {{ notification.text }}
-                </div>
-                <div class="p-2 pointer" @click="handleDismiss(notification._id)">
-                  <i class="bi bi-x-lg"></i>
-                </div>
-              </div>
-              <div
-                v-if="notification.type == 'warning'"
-                class="w-100 rounded d-flex align-items-center"
-              >
-                <div class="w-100 border border-warning rounded-4 py-1 px-2">
-                  {{ notification.text }}
-                </div>
-                <div class="p-2 pointer" @click="handleDismiss(notification._id)">
-                  <i class="bi bi-x-lg"></i>
-                </div>
-              </div>
-              <div
-                v-if="notification.type == 'danger'"
-                class="w-100 rounded d-flex align-items-center"
-              >
-                <div class="w-100 border border-danger rounded-4 py-1 px-2">
-                  {{ notification.text }}
-                </div>
-                <div class="p-2 pointer" @click="handleDismiss(notification._id)">
-                  <i class="bi bi-x-lg"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- /////////////////////////////////////////////////////////////////////////////////////////////////////////// -->
   <div class="page-wrapper source-400 scroll">
     <div class="page-header-bar">
@@ -549,7 +483,6 @@ export default {
   data() {
     return {
       user: {},
-      notifications: [],
       headers: [
         { text: 'Name', value: 'name', sortable: true },
         { text: 'Email', value: 'email' },
@@ -590,16 +523,14 @@ export default {
     try {
       const res = await axiosClient.get(`/api/v1/user/getall`);
       this.originalItems = res.data.data;
-      const notifications = await axiosClient.get(`/api/v1/notification/getall/${this.user._id}`);
-      this.notifications = notifications.data.data;
-      console.log(' this.notifications: ', this.notifications);
     } catch (err) {
-      console.log('error: ', err);
+      this.originalItems = [];
+      toast.error('Unable to load users. Please try again.', { autoClose: 2500 });
     }
 
     this.items = this.originalItems;
 
-    console.log('Users: ', this.items);
+
   },
 
   mounted() {
@@ -620,19 +551,6 @@ export default {
   setup() {},
 
   methods: {
-    async handleDismiss(id) {
-      console.log(id);
-      try {
-        const res = await axiosClient.put(`/api/v1/notification/dismiss/${id}`);
-        if (res) {
-          this.notifications = this.notifications.filter((notification) => notification._id != id);
-        }
-      } catch (err) {
-        console.log('error: ', err);
-        toast.error(`Some Thing Went Wrong`);
-      }
-    },
-
     async handleSendMessage() {
       this.form.to_user = this.updateUser._id;
       this.form.by_user = this.user._id;
@@ -645,7 +563,7 @@ export default {
           });
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -663,7 +581,7 @@ export default {
           this.originalItems = this.originalItems.map(updateApproval);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -695,7 +613,7 @@ export default {
           Modal.getOrCreateInstance(document.getElementById('Modal')).hide();
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Something Went Wrong!`);
       }
     },
@@ -721,7 +639,7 @@ export default {
     },
 
     FilterByName() {
-      console.log('Called FilterByName');
+
 
       if (!this.search) {
         this.items = [...this.originalItems];
@@ -756,9 +674,9 @@ export default {
           this.$router.push('/login');
         }
         this.user = token.data.user;
-        console.log(' this.user : ', this.user);
+
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 

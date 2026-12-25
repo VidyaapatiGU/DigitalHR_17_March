@@ -231,12 +231,12 @@ export default {
   async created() {
     try {
       const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-      console.log(token);
+
       if (token) {
         this.$router.push('/dashboard');
       }
     } catch (err) {
-      console.log('error: ', err);
+
     }
   },
 
@@ -263,7 +263,7 @@ export default {
       this.$router.push('/login');
     },
     async handleLogin() {
-      console.log('form: ', this.form);
+
 
       if (!this.form.username) {
         toast.info(`Enter Username`, {
@@ -281,7 +281,7 @@ export default {
 
       try {
         const response = await axiosClient.post(`/api/v1/employee/login`, this.form);
-        console.log(response.data);
+
 
         localStorage.setItem('token', response.data.token);
         await applyThemeBeforeNavigation(response.data.data, async () => {

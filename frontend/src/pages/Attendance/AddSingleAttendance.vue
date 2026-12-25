@@ -241,17 +241,16 @@ export default {
 
     try {
       const res = await axiosClient.get(`/api/v1/employee/client/${this.user._id}`);
-      console.log('res.data.data: ', res.data.data);
+
       this.originalItems = res.data.data;
       this.employees = res.data.data;
-      const notifications = await axiosClient.get(`/api/v1/notification/getall/${this.user._id}`);
-      this.notifications = notifications.data.data;
-      console.log(' this.notifications: ', this.notifications);
     } catch (err) {
-      console.log('error: ', err);
+      this.originalItems = [];
+      this.employees = [];
+      toast.error('Unable to load employees. Please try again.', { autoClose: 2500 });
     }
 
-    console.log(' this.employees: ', this.employees);
+
   },
 
   mounted() {
@@ -288,8 +287,8 @@ export default {
         11: '31',
       };
       this.maxDays = monthDays[this.month_year.month];
-      console.log('MonthDays');
-      console.log(this.month_year.month);
+
+
     },
     handlePresentDays() {
       if (this.maxDays < this.form.present) {
@@ -306,8 +305,8 @@ export default {
       }
     },
     async handleAddSingleAttendance() {
-      console.log('this.selectedEmployee: ', this.selectedEmployee);
-      console.log('months', months);
+
+
       // this.form.month_year = this.month_year.year + '-' + (this.month_year.month + 1) + '-' + '01';
       this.form.name = this.selectedEmployee.name;
       this.form.email = this.selectedEmployee.email;
@@ -324,7 +323,7 @@ export default {
       this.form.month = months[temp].name;
       this.form.year = this.month_year.year;
 
-      console.log('this.form: ', this.form);
+
       if (this.validateForm() == false) {
         return;
       }
@@ -334,11 +333,11 @@ export default {
           `/api/v1/attendance/add/single/${this.user._id}`,
           this.form
         );
-        console.log('res: ', res);
+
 
         toast.success(`Attendance Added Successfully`, { autoClose: 1000 });
         this.selectedEmployee.present = this.form.present;
-        console.log('this.selectedEmployee: ', this.selectedEmployee);
+
         this.items.push({
           name: this.selectedEmployee.name,
           present: this.form.present,
@@ -347,16 +346,16 @@ export default {
           month: this.form.month,
           year: this.form.year,
         });
-        console.log(' this.item: ', this.item);
+
         this.selectedEmployee = '';
         this.form.present = '';
 
         this.employees = this.employees.filter((emp) => emp._id !== this.form.emp_id);
       } catch (err) {
-        console.log('error: ', err);
+        toast.error(err.response?.data?.message || 'Unable to save attendance. Please try again.', { autoClose: 3000 });
       }
 
-      console.log('this.form: ', this.form);
+
     },
 
     async getCurrent() {
@@ -377,9 +376,9 @@ export default {
           this.$router.push('/login');
         }
         this.user = token.data.user;
-        console.log(' this.user : ', this.user);
+
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 
@@ -387,7 +386,7 @@ export default {
     },
 
     validateForm() {
-      console.log('validateForm');
+
       if (this.form.emp_id == '') {
         toast.info(`Select Employee`, { autoClose: 1000 });
         return false;

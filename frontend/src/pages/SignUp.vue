@@ -276,7 +276,7 @@ export default {
 
   methods: {
     async handleSignup(e) {
-      console.log('form: ', this.form);
+
       toast.success(`Signup successfull`, {
         autoClose: 1500,
       });

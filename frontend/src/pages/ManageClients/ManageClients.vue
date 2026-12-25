@@ -369,72 +369,6 @@
     </div>
   </div>
 
-  <div
-    class="modal fade"
-    id="ModalNotification"
-    tabindex="-1"
-    aria-labelledby="ModalNotificationLabel"
-    aria-hidden="true"
-  >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title source-400" id="ModalNotificationLabel">Notification</h5>
-          <button
-            type="button"
-            class="btn-close"
-            data-bs-dismiss="modal"
-            aria-label="Close"
-          ></button>
-        </div>
-        <div class="modal-body">
-          <div class="w-100" v-for="notification in notifications" :key="notification">
-            <div class="w-100 p-2">
-              <div
-                v-if="notification.type == 'success'"
-                class="w-100 rounded d-flex align-items-center"
-              >
-                <div class="w-100 border border-success rounded-4 py-1 px-2">
-                  {{ notification.text }}
-                </div>
-                <div class="p-2 pointer" @click="handleDismiss(notification._id)">
-                  <i class="bi bi-x-lg"></i>
-                </div>
-              </div>
-              <div
-                v-if="notification.type == 'warning'"
-                class="w-100 rounded d-flex align-items-center"
-              >
-                <div class="w-100 border border-warning rounded-4 py-1 px-2">
-                  {{ notification.text }}
-                </div>
-                <div class="p-2 pointer" @click="handleDismiss(notification._id)">
-                  <i class="bi bi-x-lg"></i>
-                </div>
-              </div>
-              <div
-                v-if="notification.type == 'danger'"
-                class="w-100 rounded d-flex align-items-center"
-              >
-                <div class="w-100 border border-danger rounded-4 py-1 px-2">
-                  {{ notification.text }}
-                </div>
-                <div class="p-2 pointer" @click="handleDismiss(notification._id)">
-                  <i class="bi bi-x-lg"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- /////////////////////////////////////////////////////////////////////////////////////////////////////////// -->
   <div class="source-400 pt-0 h-100 scroll page-wrapper">
     <div class="page-header-bar">
@@ -642,7 +576,6 @@ export default {
   data() {
     return {
       user: {},
-      notifications: [],
       headers: [
         { text: 'Name', value: 'name', sortable: true },
         { text: 'Username', value: 'username' },
@@ -677,16 +610,14 @@ export default {
   async created() {
     await this.getCurrent();
 
-    console.log('this.user: ', this.user);
+
     if (this.user.roleType.name == 'super_admin' || this.user.roleType.name == 'admin') {
       try {
         const res = await axiosClient.get(`/api/v1/client/get/all/clients`);
         this.originalItems = res.data.data;
-        const notifications = await axiosClient.get(`/api/v1/notification/getall/${this.user._id}`);
-        this.notifications = notifications.data.data;
-        console.log(' this.notifications: ', this.notifications);
       } catch (err) {
-        console.log('error: ', err);
+        this.originalItems = [];
+        toast.error('Unable to load clients. Please try again.', { autoClose: 2500 });
       }
     } else {
       this.originalItems = [this.user];
@@ -694,7 +625,7 @@ export default {
 
     this.items = this.originalItems;
 
-    console.log('Users: ', this.items);
+
   },
 
   mounted() {
@@ -729,21 +660,8 @@ export default {
     },
 
     async getAllEmployeesOfClient(name, id) {
-      console.log(name, id);
-      this.$router.push(`employees/by/client/${name}/${id}`);
-    },
 
-    async handleDismiss(id) {
-      console.log(id);
-      try {
-        const res = await axiosClient.put(`/api/v1/notification/dismiss/${id}`);
-        if (res) {
-          this.notifications = this.notifications.filter((notification) => notification._id != id);
-        }
-      } catch (err) {
-        console.log('error: ', err);
-        toast.error(`Some Thing Went Wrong`);
-      }
+      this.$router.push(`employees/by/client/${name}/${id}`);
     },
 
     async handleSendMessage() {
@@ -758,7 +676,7 @@ export default {
           });
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -777,7 +695,7 @@ export default {
           }
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -808,7 +726,7 @@ export default {
           this.newPassword = '';
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -832,7 +750,7 @@ export default {
     },
 
     FilterByName() {
-      console.log('Called FilterByName');
+
 
       if (!this.search) {
         this.items = [...this.originalItems];
@@ -866,7 +784,7 @@ export default {
         }
         this.user = token.data.user;
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 

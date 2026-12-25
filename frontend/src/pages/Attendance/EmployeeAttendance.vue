@@ -139,23 +139,6 @@
           {{ monthYear }}
         </h5>
       </div>
-      <div class="">
-        <div class="position-relative" data-bs-toggle="modal" data-bs-target="#ModalNotification">
-          <i class="bi bi-bell-fill pointer text-danger" style="font-size: 1.2rem"></i>
-          <span
-            v-if="notifications.length > 0"
-            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark"
-          >
-            {{ notifications.length }}
-          </span>
-          <span
-            v-if="notifications.length > 99"
-            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark"
-          >
-            99+
-          </span>
-        </div>
-      </div>
     </div>
 
     <div class="overflow-y-hidden pb-5 h-100">
@@ -345,7 +328,8 @@ import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
-import { calculatePayroll, calculatePayableDays } from '../../utils/payroll';
+import { calculatePayroll, calculatePayableDays, isEsiCovered } from '../../utils/payroll';
+import { buildMusterRollData } from '../../utils/musterRoll';
 
 import VueDatePicker from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -369,13 +353,13 @@ export default {
       gross: 100658,
       id: '',
       user: {},
+      clientRecord: null,
       role: '',
       renderKey: 0,
       attendance_id: '',
       employees: [],
       selectedEmployee: '',
 
-      notifications: [],
       headers: [
         { text: 'Name', value: 'name', sortable: true },
         { text: 'Days Present', value: 'present', sortable: false },
@@ -432,58 +416,68 @@ export default {
   },
 
   async created() {
-    //console.log('monthYear: ', this.monthYear);
     await this.getCurrent();
     this.getMonths();
+    if (!this.user?._id) return;
 
     try {
-      const res = await axiosClient.get(
-        `/api/v1/attendance/get/${this.user._id}/${this.monthYear}`
-      );
-      this.data = this.normalizeAttendanceItems(res.data);
-      //console.log('res.data.data: ', this.data);
-
       const resClient = await axiosClient.get(
-        `/api/v1/employee/client/${this.user._id}`
+        `/api/v1/employee/client/${this.user._id}?includeInactive=true`
       );
       this.clientEmp = resClient.data;
-      //console.log('Client EMP: ', this.clientEmp);
-      
-      // Fetch employee holiday assignments
-      try {
-        const resHolidayAssignments = await axiosClient.get(
-          `/api/v1/settings/holiday/to_from/${this.user._id}`
-        );
-        if (resHolidayAssignments.data && Array.isArray(resHolidayAssignments.data.data) && resHolidayAssignments.data.data.length > 0) {
-          this.employeeHolidayAssignments = resHolidayAssignments.data.data[0].employeeHolidayAssignments || [];
+      this.employees = Array.isArray(resClient.data?.data) ? resClient.data.data : [];
+      const clientReference = this.user.roleType?.name === 'client'
+        ? this.user._id
+        : this.employees[0]?.client_id;
+      if (clientReference) {
+        try {
+          const companyResponse = await axiosClient.get(`/api/v1/client/get/${clientReference}`);
+          this.clientRecord = companyResponse.data?.data?.[0] || null;
+        } catch {
+          // Keep the attendance report available when company profile lookup is unavailable.
+          this.clientRecord = null;
         }
-      } catch (err) {
-        console.log('Error fetching holiday assignments:', err);
       }
-      for (let i in this.data) {
-        this.data[i].month_year = this.data[i].month_year.slice(0, 10);
-      }
-
-      this.attendance_id = res.data._id;
-      this.originalItems = this.data;
-      const temp = this.data[0].month_year.split('-');
-      this.month = temp[1];
-      this.month_year = this.data[0].month_year;
-
-      const resEmployees = await axiosClient.get(
-        `/api/v1/employee/client/${this.user._id}`
-      );
-      // console.log('resEmployees.data.data: ', resEmployees.data.data);
-      this.employees = resEmployees.data.data;
-
-      //console.log('month_year: ', this.month_year, ' temp : ', temp);
-      this.renderKey++;
     } catch (err) {
-      console.log('error: ', err);
+      this.employees = [];
+      this.clientEmp = { data: [] };
+      toast.error('Unable to load employees for this attendance period.', { autoClose: 3000 });
     }
 
-    this.items = this.originalItems;
-    //console.log('this.items : ', this.items);
+    try {
+      const resHolidayAssignments = await axiosClient.get(
+        `/api/v1/settings/holiday/to_from/${this.user._id}`
+      );
+      if (Array.isArray(resHolidayAssignments.data?.data) && resHolidayAssignments.data.data.length) {
+        this.employeeHolidayAssignments = resHolidayAssignments.data.data[0].employeeHolidayAssignments || [];
+      }
+    } catch {
+      this.employeeHolidayAssignments = [];
+    }
+
+    try {
+      const res = await axiosClient.get(`/api/v1/attendance/get/${this.user._id}/${this.monthYear}`);
+      this.data = this.normalizeAttendanceItems(res.data?.AttendanceData || res.data?.data || res.data);
+      this.attendance_id = res.data?._id || '';
+      this.originalItems = Array.isArray(this.data) ? this.data : [];
+      if (this.originalItems.length) {
+        const normalizedMonth = String(this.originalItems[0].month_year || '').slice(0, 10);
+        this.month_year = normalizedMonth;
+        this.month = normalizedMonth.split('-')[1] || '';
+      } else {
+        toast.info(`No attendance records found for ${this.monthYear}.`, { autoClose: 2500 });
+      }
+      this.renderKey++;
+    } catch (err) {
+      this.originalItems = [];
+      this.data = [];
+      if (err.response?.status === 404) {
+        toast.info(`No attendance records found for ${this.monthYear}.`, { autoClose: 2500 });
+      } else {
+        toast.error('Unable to load attendance. Please try again.', { autoClose: 3000 });
+      }
+    }
+    this.items = [...this.originalItems];
   },
 
   mounted() {
@@ -597,10 +591,6 @@ export default {
         .join(', ');
     },
 
-    parseAbsentDaysToList(value) {
-      return this.parseAbsentDateList(value).map((isoDate) => String(Number(isoDate.slice(8, 10))));
-    },
-
     normalizeAttendanceItems(rows) {
       return (rows || []).map((row) => {
         const period = this.getAttendancePeriod(row.month_year || this.monthYear);
@@ -652,8 +642,8 @@ export default {
         },
         periodDays: 30,
         payableDays: 30,
-        pfEligible: this.user?.pf_enable !== false,
-        esiEligible: Boolean(pESI) && this.user?.esic_enable !== false,
+        pfEligible: (this.clientRecord || this.user)?.pf_enable !== false,
+        esiEligible: Boolean(pESI) && (this.clientRecord || this.user)?.esic_enable !== false,
         lwfEligible: Boolean(pLwf),
         advances: pAdvances,
         tdsOther: pTdsOther,
@@ -670,9 +660,9 @@ export default {
       const conveyance = Math.round((gross * 10) / 100);
       const FoodAllow = Math.round((gross * 10) / 100);
 
-      console.log('basic: ', basic);
-      console.log('hra: ', hra);
-      console.log('DA, conveyance, FoodAllow: ', DA, conveyance, FoodAllow);
+
+
+
       this.CalculatePayableWage(basic, hra, DA, conveyance, FoodAllow);
     },
 
@@ -704,8 +694,8 @@ export default {
             numberOfPL: item.numberOfPL,
             leaveBalances: employee.leaves,
           }),
-          pfEligible: this.user?.pf_enable !== false,
-          esiEligible: Boolean(employee.esi) && this.user?.esic_enable !== false,
+          pfEligible: (this.clientRecord || this.user)?.pf_enable !== false,
+          esiEligible: isEsiCovered(employee, this.clientRecord || this.user),
           lwfEligible: Boolean(employee.lwf),
           otEarnings: item.otEarnings,
           incentives: item.incentives,
@@ -780,13 +770,15 @@ export default {
         const item = this.originalItems[i];
         const empItem =
           employeesByEmpNo.get(String(item.emp_no || '').trim()) ||
-          employeesByEmail.get(String(item.email || '').trim().toLowerCase()) ||
-          employeeRows[i];
+          employeesByEmail.get(String(item.email || '').trim().toLowerCase());
 
-        if (!empItem) continue;
+        if (!empItem) {
+          toast.error(`Could not match ${item.name || 'an employee'} to an employee profile. Salary sheet was not downloaded.`, { autoClose: 3500 });
+          return;
+        }
 
-        console.log('empItem: ', empItem);
-        console.log('item: ', item);
+
+
         const days = Math.max(0, Number(item.totalWorkingDays) || 0);
         const workedDays = calculatePayableDays({
           periodDays: days,
@@ -810,8 +802,8 @@ export default {
           },
           periodDays: days,
           payableDays: workedDays,
-          pfEligible: this.user?.pf_enable !== false,
-          esiEligible: Boolean(empItem.esi) && this.user?.esic_enable !== false,
+          pfEligible: (this.clientRecord || this.user)?.pf_enable !== false,
+          esiEligible: isEsiCovered(empItem, this.clientRecord || this.user),
           lwfEligible: Boolean(empItem.lwf),
           otEarnings: item.otEarnings,
           incentives: item.incentives,
@@ -1009,79 +1001,44 @@ export default {
       } catch (err) {
         // Employee-specific schedules still work if no client default exists.
       }
-      const employeesByEmpNo = new Map(
-        employeeRows
-          .filter((emp) => emp && emp.emp_no != null)
-          .map((emp) => [String(emp.emp_no).trim(), emp])
-      );
-      const employeesByEmail = new Map(
-        employeeRows
-          .filter((emp) => emp && emp.email != null)
-          .map((emp) => [String(emp.email).trim().toLowerCase(), emp])
-      );
-
-      // Prepare employee rows
-      let rows = [];
-      const dailyStatuses = [];
-      for (let i = 0; i < this.originalItems.length; i++) {
-        const item = this.originalItems[i];
-        const empItem =
-          employeesByEmpNo.get(String(item.emp_no || '').trim()) ||
-          employeesByEmail.get(String(item.email || '').trim().toLowerCase()) ||
-          employeeRows[i];
-        if (!item || !empItem) continue;
-
-        const clDays = new Set(this.parseAbsentDaysToList(item.absentDaysCL).map((v) => Number(v)));
-        const slDays = new Set(this.parseAbsentDaysToList(item.absentDaysSL).map((v) => Number(v)));
-        const plDays = new Set(this.parseAbsentDaysToList(item.absentDaysPL).map((v) => Number(v)));
-        const lopDays = new Set(this.parseAbsentDaysToList(item.absentDaysLOP).map((v) => Number(v)));
-
-        // Attendance per day
-        let dailyAttendance = [];
-        const weeklyOffDays = Array.isArray(empItem.weeklyOff) && empItem.weeklyOff.length
-          ? empItem.weeklyOff
-          : configuredWeeklyOff;
-        const normalizedWeeklyOff = new Set(weeklyOffDays.map((day) => String(day).trim().toLowerCase()));
-        for (let d = 1; d <= totalDaysInMonth; d++) {
-          // Determine status: Present, Absent, Weekly Off
-          let status = 'P';
-          // Weekly off logic
-          const date = new Date(parsedYear, parsedMonth, d);
-          const dayName = date.toLocaleString('en-US', { weekday: 'long' });
-          const isWeeklyOff = normalizedWeeklyOff.has(dayName.toLowerCase());
-          if (isWeeklyOff) {
-            status = 'W/O';
-          }
-          // Absent logic
-          if (!isWeeklyOff && (clDays.has(d) || slDays.has(d) || plDays.has(d) || lopDays.has(d))) status = 'A';
-          dailyAttendance.push(status);
-        }
-        dailyStatuses.push(dailyAttendance);
-
-        rows.push([
-          i + 1,
-          item.name || '',
-          empItem.fatherHusband_name || '',
-          empItem.gender || empItem.sex || '',
-          empItem.designation || '',
-          ...dailyAttendance,
-          item.remark || ''
-        ]);
-      }
-
-      const dailyTotalRow = (label, status) => {
-        const counts = Array.from({ length: totalDaysInMonth }, (_, dayIndex) =>
-          dailyStatuses.reduce((total, employeeDays) => total + (employeeDays[dayIndex] === status ? 1 : 0), 0)
+      const musterRoll = buildMusterRollData({
+        attendanceRows: this.originalItems,
+        employees: employeeRows,
+        year: parsedYear,
+        month: parsedMonth + 1,
+        daysInMonth: totalDaysInMonth,
+        weeklyOffDays: configuredWeeklyOff,
+      });
+      const unmatchedAttendance = musterRoll.rows.find((row) => !row.employee);
+      if (unmatchedAttendance) {
+        toast.error(
+          `Muster roll was not downloaded because ${unmatchedAttendance.attendance.name || 'an attendance row'} could not be matched to an employee profile.`,
+          { autoClose: 4000 }
         );
-        const total = counts.reduce((sum, count) => sum + count, 0);
-        return ['', label, '', '', '', ...counts, `${total} total`];
-      };
+        return;
+      }
+      const rows = musterRoll.rows.map(({ attendance, employee, dailyAttendance, totalPresent }, index) => [
+        index + 1,
+        attendance.name || '',
+        employee?.fatherHusband_name || 'Not recorded',
+        employee?.gender || employee?.sex || 'Not recorded',
+        employee?.designation || 'Not recorded',
+        ...dailyAttendance,
+        totalPresent,
+        attendance.remark || '',
+      ]);
+      const dailyTotalRow = (label, status) => [
+        '', label, '', '', '',
+        ...musterRoll.dailyCounts.map((day) => day[status]),
+        musterRoll.statusTotals[status],
+        '',
+      ];
 
       // Build headers for muster roll
       const headers = [
         'Sr.No.', 'Name of workman', 'Fathers name', 'Gender', 'Nature of work',
         ...Array.from({ length: totalDaysInMonth }, (_, i) => (i + 1).toString()),
-        'Remark'
+        'Total', 'Remark'
       ];
 
       // Create workbook and worksheet
@@ -1090,8 +1047,7 @@ export default {
       const worksheet = workbook.addWorksheet('Muster Roll');
 
       // Calculate total columns for centering
-      const totalCols = 5 + totalDaysInMonth + 1;
-      const centerCol = Math.floor(totalCols / 2) + 1;
+      const totalCols = 7 + totalDaysInMonth;
 
       // Add single title row with both headings combined
       worksheet.addRow([]);
@@ -1103,7 +1059,7 @@ export default {
       worksheet.getRow(2).font = { bold: true, size: 14 };
 
       worksheet.addRow([]);
-      worksheet.addRow([`Name of Establishment: ${this.user?.name || '—'}`]);
+      worksheet.addRow([`Name of Establishment: ${this.clientRecord?.name || this.user?.name || '—'}`]);
       worksheet.addRow([]);
       worksheet.addRow([`Month: ${monthStart.toLocaleString('en-US', { month: 'long', year: 'numeric' })}`]);
       worksheet.addRow([]);
@@ -1146,6 +1102,7 @@ export default {
         { width: 7 }, // Sex
         { width: 18 }, // Nature of work
         ...Array(totalDaysInMonth).fill({ width: 8 }), // Increased width for date columns
+        { width: 10 }, // Total present
         { width: 12 } // Remark
       ];
 
@@ -1189,7 +1146,7 @@ export default {
       this.formAdd.year = this.items[0].year;
       this.formAdd.gross = this.selectedEmployee.gross;
 
-      console.log('formAdd', this.formAdd);
+
 
       if (this.validateFormAdd() == false) return;
 
@@ -1211,7 +1168,7 @@ export default {
         this.items = this.originalItems;
         this.selectedEmployee = '';
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error('Some Thing Went Wrong');
       }
     },
@@ -1306,7 +1263,7 @@ export default {
 
         this.items = this.originalItems;
       } catch (err) {
-        console.log('error: ', err);
+        toast.error('Unable to save attendance changes. Please try again.', { autoClose: 2500 });
       }
     },
 
@@ -1334,7 +1291,7 @@ export default {
         this.user = token.data.user;
         //console.log(' this.user : ', this.user);
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 
@@ -1360,7 +1317,7 @@ export default {
     },
 
     validateFormAdd() {
-      console.log('validateFormAdd called');
+
       if (this.formAdd.name == '') {
         toast.info('Please Enter Employee Name', {
           autoClose: 1500,
@@ -1386,7 +1343,7 @@ export default {
     },
 
     validateForm() {
-      console.log('validateFormAdd called');
+
       if (this.form.name == '') {
         toast.info('Please Enter Employee Name', {
           autoClose: 1500,

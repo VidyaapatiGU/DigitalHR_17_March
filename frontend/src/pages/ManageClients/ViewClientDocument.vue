@@ -134,7 +134,7 @@ export default {
     this.getCurrent();
     const clientRes = await axiosClient.get(`/api/v1/client/get/${this.clientId}`);
     const clientData = clientRes.data.data[0];
-    console.log('client: ', clientData);
+
     this.client = clientData;
     this.form = {
       user_id: clientData.user_id,
@@ -173,7 +173,7 @@ export default {
 
     await this.loadDocument(this.documentUrl);
 
-    console.log('docId', this.docId, ' ', this.clientId);
+
   },
 
   mounted() {
@@ -213,16 +213,16 @@ export default {
     },
 
     nameWithLang({ name }) {
-      console.log(name);
+
       return `${name} `;
     },
     changeFormPage() {
-      console.log('changeFormPage');
+
       this.formPage = 2;
     },
 
     validateForm() {
-      console.log('validateForm');
+
 
       if (this.form.name === '') {
         toast.info(`Enter Name`, { autoClose: 1000 });
@@ -324,14 +324,14 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
 
         if (!token) {
           this.$router.push('/login');
         }
         this.form.user_id = token.data.user._id;
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

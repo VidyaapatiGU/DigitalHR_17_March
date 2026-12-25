@@ -579,37 +579,29 @@ export default {
 
     try {
       const res = await axiosClient.get(`/api/v1/attendance/get/all/${this.user._id}`);
-      console.log('res.data.data: ', res.data);
-      this.data = res.data;
-      let tempData = res.data[0].month_year;
-      let tempData2 = [];
-      tempData2.push(res.data[0]);
-
-      for (let i in res.data) {
-        if (res.data[i].month_year != tempData) {
-          tempData2.push(res.data[i]);
-          tempData = res.data[i].month_year;
-        }
-      }
-
-      this.originalItems = tempData2;
-      for (let i in this.originalItems) {
-        this.originalItems[i].month_year = this.originalItems[i].month_year.slice(0, 10);
-        const temp = this.originalItems[i].month_year.split('-');
-        this.originalItems[i].month = temp[1];
-      }
-
-      this.items = this.originalItems;
-
-      const temp = res.data.month_year.split('/');
-      this.month = temp[0];
+      const attendanceRows = Array.isArray(res.data) ? res.data : [];
+      const seenMonths = new Set();
+      this.originalItems = attendanceRows.filter((record) => {
+        const period = String(record?.month_year || '').slice(0, 7);
+        if (!period || seenMonths.has(period)) return false;
+        seenMonths.add(period);
+        record.month_year = String(record.month_year).slice(0, 10);
+        record.month = period.slice(5, 7);
+        record.year = period.slice(0, 4);
+        return true;
+      });
+      this.items = [...this.originalItems];
+      this.data = attendanceRows;
 
       this.renderKey++;
     } catch (err) {
-      console.log('error: ', err);
+      this.data = [];
+      this.originalItems = [];
+      this.items = [];
+      toast.error('Unable to load attendance records. Please try again.', { autoClose: 3000 });
     }
 
-    console.log('employee: ', this.items);
+
   },
 
   mounted() {
@@ -636,7 +628,7 @@ export default {
       return `${match[3]}/${match[2]}/${match[1]}`;
     },
     handleRedirect(monthYear) {
-      console.log('monthYear: ', monthYear);
+
       this.$router.push(`/employee/attendance/${monthYear}`);
     },
 
@@ -668,19 +660,19 @@ export default {
         );
         this.renderKey++;
       } catch (err) {
-        console.log('Delete error:', err);
+
         toast.error('Failed to delete attendance');
       }
     },
 
     async handleAddAttendance() {
-      console.log('formAdd', this.formAdd);
+
       try {
         const res = await axiosClient.post(
           `/api/v1/attendance/add/record/${this.attendance_id}`,
           this.formAdd
         );
-        console.log('res.data.data: ', res.data);
+
         toast.success('Attendance Added Successfully', {
           autoClose: 1500,
         });
@@ -689,18 +681,13 @@ export default {
           this.$router.go('0');
         }, 2000);
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error('Some Thing Went Wrong');
       }
     },
 
     async updateEmployeeAttendance() {
-      console.log(
-        'attendance_id: ',
-        this.attendance_id,
-        '  updateEmployee._id',
-        this.updateEmployee._id
-      );
+
 
       this.form = {
         name: this.updateEmployee.name,
@@ -712,7 +699,7 @@ export default {
           `/api/v1/attendance/edit/${this.attendance_id}/${this.updateEmployee._id}`,
           this.form
         );
-        console.log('res.data.data: ', res.data);
+
         toast.success('Attendance Updated Successfully', {
           autoClose: 1500,
         });
@@ -730,39 +717,29 @@ export default {
           }
         }
 
-        console.log('items: ', this.items);
+
 
         this.renderKey++;
         setTimeout(() => {
           this.$router.go('0');
         }, 2000);
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error('Some Thing Went Wrong');
       }
     },
     async getAttendanceByMonthYear() {
-      const month_year = this.month_year.month + 1 + '/' + this.month_year.year;
-      console.log('getAttendanceByMonthYear called', '  ', month_year);
-      const form = {
-        month_year: month_year,
-      };
-      try {
-        const res = await axiosClient.post(`/api/v1/attendance/get/${this.user._id}`, form);
-        console.log('res.data.data: ', res.data);
-        this.originalItems = res.data.AttendanceData;
-        const temp = res.data.month_year.split('/');
-        this.month = temp[0];
-        //this.month_year = res.data.month_year;
-        this.items = this.originalItems;
-      } catch (err) {
-        console.log('errror: ', err);
-        if (err.response.status == 404) {
-          toast.error(`No Data Found For ${month_year}`, {
-            autoClose: 1500,
-          });
-        }
+      const selectedMonth = Number(this.month_year.month) + 1;
+      const selectedYear = Number(this.month_year.year);
+      const targetPeriod = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
+      this.items = this.originalItems.filter(
+        (record) => String(record.month_year || '').slice(0, 7) === targetPeriod
+      );
+      if (!this.items.length) {
+        toast.info(`No attendance records found for ${targetPeriod}.`, { autoClose: 2500 });
       }
+      this.month = String(selectedMonth).padStart(2, '0');
+      this.renderKey++;
     },
 
     handleViewEmployee(id) {
@@ -781,7 +758,7 @@ export default {
         );
       }
       const res = await axiosClient.get(`/api/v1/employee/client/${this.user._id}`);
-      console.log('Leaves Balance Data: ', res.data);
+
       this.leavesBalanceData = res.data.data;
       
       // Programmatically show the modal.
@@ -789,7 +766,7 @@ export default {
       const modal = new bootstrap.Modal(modalElement);
       modal.show();
     } catch (err) {
-      console.log('Error retrieving leaves balance:', err);
+
       toast.error('Error retrieving leaves balance');
     }
   },
@@ -854,9 +831,9 @@ export default {
           this.$router.push('/login');
         }
         this.user = token.data.user;
-        console.log(' this.user : ', this.user);
+
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 

@@ -241,65 +241,6 @@
     </div>
   </div>
 
-  <div
-    class="modal fade"
-    id="ModalAddMessage"
-    tabindex="-1"
-    aria-labelledby="ModalAddMessageLabel"
-    aria-hidden="true"
-  >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title source-400" id="ModalAddMessageLabel">
-            Send notification to {{ updateEmployee.name }}
-          </h5>
-          <button
-            type="button"
-            class="btn-close"
-            data-bs-dismiss="modal"
-            aria-label="Close"
-          ></button>
-        </div>
-        <div class="modal-body">
-          <div class="">
-            <input
-              type="text"
-              class="form-control"
-              placeholder="Enter Message"
-              aria-label="Enter Message"
-              aria-describedby="addon-wrapping"
-              v-model="form.text"
-            />
-          </div>
-          <div class="py-3">
-            <multiselect
-              v-model="form.type"
-              :options="optionTypes"
-              :searchable="false"
-              :close-on-select="true"
-              :show-labels="false"
-              placeholder="Pick Notification Type"
-            ></multiselect>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
-            Close
-          </button>
-          <button
-            @click="handleSendMessage"
-            type="button"
-            class="btn-action"
-            data-bs-dismiss="modal"
-          >
-            Update
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- /////////////////////////////////////////////////////////////////////////////////////////////////////////// -->
   <div class="page-wrapper scroll">
     <div class="page-header-bar">
@@ -387,16 +328,6 @@
                     </div>
 
                     <div
-                      data-bs-toggle="modal"
-                      data-bs-target="#ModalAddMessage"
-                      @click="updateEmployee = JSON.parse(JSON.stringify(item))"
-                      class="table-icon action_icon_color"
-                    >
-                      <el-tooltip content="Send Notification" placement="bottom">
-                        <i class="bi bi-bell-fill pointer" style="font-size"></i>
-                      </el-tooltip>
-                    </div>
-                    <div
                       @click="updateEmployee = JSON.parse(JSON.stringify(item))"
                       data-bs-toggle="modal"
                       data-bs-target="#Modal"
@@ -444,8 +375,6 @@
 </template>
 
 <script>
-import Multiselect from 'vue-multiselect';
-import 'vue-multiselect/dist/vue-multiselect.css';
 import EasyDataTable from 'vue3-easy-data-table';
 import { toast } from 'vue3-toastify';
 import 'vue3-toastify/dist/index.css';
@@ -457,7 +386,6 @@ export default {
   name: 'EmployeesByClient',
   components: {
     EasyDataTable,
-    Multiselect,
   },
 
   props: {
@@ -482,14 +410,6 @@ export default {
 
         { text: 'Actions', value: 'actions', sortable: false, width: 250 },
       ],
-      optionTypes: ['success', 'warning', 'danger'],
-      form: {
-        name: '',
-        type: '',
-        text: '',
-        to_user: '',
-        by_user: '',
-      },
       newPassword: '',
       updateEmployee: {},
       showDeleteModal: false,
@@ -512,15 +432,15 @@ export default {
       const res = await axiosClient.get(
         `/api/v1/employee/get/employees/by/client/${this.clientId}?includeInactive=true`
       );
-      console.log('res.data.data: ', res.data.data);
+
       this.originalItems = res.data.data;
     } catch (err) {
-      console.log('error: ', err);
-    }
+        toast.error('Unable to load employees. Please refresh and try again.', { autoClose: 2500 });
+      }
 
     this.items = this.originalItems;
 
-    console.log('Users: ', this.items);
+
   },
 
   mounted() {
@@ -551,23 +471,6 @@ export default {
         .map((document) => document.label);
     },
 
-    async handleSendMessage() {
-      this.form.to_user = this.updateEmployee.user_id;
-      this.form.by_user = this.user._id;
-
-      try {
-        const res = await axiosClient.post(`/api/v1/notification/add`, this.form);
-        if (res) {
-          toast.success(`Notification Sent `, {
-            autoClose: 1000,
-          });
-        }
-      } catch (err) {
-        console.log('error: ', err);
-        toast.error(`Some Thing Went Wrong`);
-      }
-    },
-
     async toggleUserApproved(id) {
       try {
         const res = await axiosClient.put(`/api/v1/employee/app_dis/${id}`);
@@ -583,7 +486,7 @@ export default {
           });
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -611,13 +514,13 @@ export default {
           }
         );
         if (res) {
-          console.log('res: ', res);
+
           toast.success(`Password Changed `, {
             autoClose: 1000,
           });
         }
       } catch (err) {
-        console.log('error: ', err);
+
         if (err.status == 404) {
           toast.error(`User Not Found`, {
             autoClose: 1500,
@@ -640,13 +543,13 @@ export default {
           this.items = this.items.filter((item) => item.user_id != id);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
 
     FilterByName() {
-      console.log('Called FilterByName');
+
 
       if (!this.search) {
         this.items = [...this.originalItems];
@@ -673,9 +576,9 @@ export default {
           this.$router.push('/login');
         }
         this.user = token.data.user;
-        console.log(' this.user : ', this.user);
+
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 

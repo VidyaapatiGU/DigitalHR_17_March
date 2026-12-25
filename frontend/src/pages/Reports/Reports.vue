@@ -177,7 +177,7 @@ import axiosClient from '../../axiosClient';
 import { saveAs } from 'file-saver';
 import { jsPDF } from 'jspdf';
 import { Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun, AlignmentType, BorderStyle, WidthType } from 'docx';
-import { calculatePayroll, calculatePayableDays } from '../../utils/payroll';
+import { calculatePayroll, calculatePayableDays, isEsiCovered } from '../../utils/payroll';
 
 export default {
   name: 'Reports',
@@ -265,7 +265,7 @@ export default {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
         this.user = token.data.user;
       } catch (err) {
-        console.log('error: ', err);
+        this.$router.push('/login');
       }
     },
 
@@ -279,7 +279,10 @@ export default {
         const resHolidays = await axiosClient.get(`/api/v1/holiday/getall/client/${this.user._id}`);
         this.holidays = resHolidays.data.data || [];
       } catch (err) {
-        console.log('Error loading settings/holidays:', err);
+        this.settings = {};
+        this.employeeHolidayAssignments = [];
+        this.holidays = [];
+        toast.error('Unable to load holiday settings. Please refresh and try again.', { autoClose: 2500 });
       }
     },
 
@@ -1107,7 +1110,7 @@ export default {
             periodDays,
             payableDays,
             pfEligible: this.user?.pf_enable !== false,
-            esiEligible: Boolean(emp.esi || ipNumber) && this.user?.esic_enable !== false,
+            esiEligible: isEsiCovered({ ...emp, ip_number: emp.ip_number || ipNumber }, this.user),
             otEarnings: attendance.otEarnings,
             incentives: attendance.incentives,
             reimbursement: attendance.reimbursement,

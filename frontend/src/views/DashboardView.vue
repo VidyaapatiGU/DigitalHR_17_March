@@ -618,7 +618,7 @@
               @click="saveTheme(theme.id)"
             ></button>
           </div>
-          <span class="content-topbar__status">Connected</span>
+          <span v-if="currentUser._id" class="content-topbar__status">Signed in</span>
           <div v-if="currentUser._id" class="notification-menu">
             <button
               class="notification-trigger"
@@ -796,10 +796,11 @@ const pageTitle = computed(() => {
     [/^\/reports/, 'Reports'],
     [/^\/setting$/, 'Settings'],
     [/^\/account$/, 'My account'],
-    [/^\/manage\/users|^\/(add|update|view)\/user/, 'User management'],
-    [/^\/manage\/clients|^\/(add|update|view)\/client|^\/documents/, 'Client management'],
-    [/^\/manage\/employees|^\/(add|update|view)\/employee|^\/wage\//, 'Employee management'],
-    [/^\/manage\/attendance|^\/employee\/attendance/, 'Attendance'],
+    [/^\/manage\/users|^\/(add|update|view)\/user|^\/upload\/user/, 'User management'],
+    [/^\/manage\/clients|^\/(add|update|view)\/client|^\/documents|^\/upload\/client|^\/view\/document\//, 'Client management'],
+    [/^\/manage\/employees|^\/(add|update|view)\/employee|^\/wage\/|^\/upload\/employee/, 'Employee management'],
+    [/^\/(manage\/attendance|employee\/attendance|upload\/excel|add\/single\/attendance)/, 'Attendance'],
+    [/^\/data\/table/, 'Data table'],
     [/^\/(teams|role|department)$/, 'Organization'],
   ];
 

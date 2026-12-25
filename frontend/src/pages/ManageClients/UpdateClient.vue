@@ -976,27 +976,27 @@ export default {
 
     handleFile() {
       this.file = this.$refs.file.files[0];
-      console.log(this.file);
+
     },
 
     async validatePinCode() {
       /* if (this.form.pin_code.length >= 6) {
         try {
           const res = await axiosClient.get(`https://dev.apiman.in/pincode/${this.form.pin_code}`);
-          console.log('res: ', res);
+
           if (res.data[0]) {
             // this.form.city = res.data[0].PostOffice[0].name;
             this.form.state = res.data.PostOffice[0].State;
             this.form.country = res.data.PostOffice[0].Country;
           }
         } catch (err) {
-          console.log('error: ', err);
+
         }
       } */
     },
 
     async handleUpadateClient() {
-      console.log('form: ', this.form);
+
       if (this.validateFormPage3() == false) {
         return;
       }
@@ -1011,7 +1011,7 @@ export default {
           delete updateData.email;
         }
         const res = await axiosClient.put(`/api/v1/client/update/${this.clientId}`, updateData);
-        console.log(res);
+
 
         if (res) {
           toast.success(`Client Updated Successfully`, {
@@ -1023,7 +1023,7 @@ export default {
           this.$router.push(`/manage/clients`);
         }, 2000);
       } catch (err) {
-        console.log('error: ', err);
+
         if (err.response?.status == 409) {
           toast.error(err.response?.data?.message || `User Already Exist`, {
             autoClose: 1500,
@@ -1039,7 +1039,7 @@ export default {
     },
 
     validateFormPage1() {
-      console.log('validateForm');
+
       if (this.isAdmin && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email.trim())) {
         toast.info(`Enter a valid Company Email`, { autoClose: 1000 });
         return false;
@@ -1083,7 +1083,7 @@ export default {
     },
 
     validateFormPage2() {
-      console.log('validateForm2');
+
 
       if (!this.form.pan_card || this.form.pan_card.length < 10) {
         toast.info(`Enter Valid Pan Id`, { autoClose: 1000 });
@@ -1130,14 +1130,14 @@ export default {
         this.form.contact_person.contact_no = this.client.contact_person.contact_no;
         this.form.contact_person.designation = this.client.contact_person.designation;
       }
-      console.log(this.form.contact_person);
+
 
       this.formPage = 3;
-      console.log('validateForm2 successful', this.formPage);
+
     },
 
     validateFormPage3() {
-      console.log('validateForm3');
+
       if (this.form.contact_person.name == '') {
         toast.info(`Enter Contact Person Name`, { autoClose: 1000 });
         return false;
@@ -1165,7 +1165,7 @@ export default {
     },
 
     nameWithLang({ name }) {
-      console.log(name);
+
       return `${name} `;
     },
 
@@ -1180,7 +1180,7 @@ export default {
         this.isAdmin = ['admin', 'super_admin'].includes(role);
         this.user_id = token.data.user._id;
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

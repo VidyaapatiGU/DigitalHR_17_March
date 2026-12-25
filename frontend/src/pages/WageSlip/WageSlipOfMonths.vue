@@ -630,7 +630,7 @@ import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
-import { calculatePayroll, calculatePayableDays, roundCurrency } from '../../utils/payroll';
+import { calculatePayroll, calculatePayableDays, isEsiCovered, roundCurrency } from '../../utils/payroll';
 
 export default {
   name: 'WageSlip',
@@ -701,7 +701,7 @@ export default {
   async created() {
     this.getCurrent();
     this.getMonths();
-    console.log('months', months);
+
 
     try {
       const employee = await axiosClient.get(`/api/v1/employee/get/${this.employeeId}`);
@@ -709,13 +709,16 @@ export default {
       this.employeeJoiningMonth = this.getMonthPickerValue(this.employee.date_of_joining);
       this.clampDateRangeToJoiningMonth();
 
-      console.log('employee: ', this.employee);
+
 
       const client = await axiosClient.get(`/api/v1/client/get/${this.employee.client_user_id}`);
       this.client = client.data.data[0];
-      console.log('client: ', this.client);
+
     } catch (err) {
-      console.log('error: ', err);
+      this.employee = {};
+      this.client = {};
+      this.attendanceData = [];
+      toast.error('Unable to load wage slip history. Please try again.', { autoClose: 3000 });
     }
 
     //console.log(this.items);
@@ -835,7 +838,7 @@ export default {
     },
 
     async handleGenerateSlip() {
-      console.log('this.from: ', this.from, ' this.to: ', this.to);
+
 
       if (
         this.employeeJoiningMonth &&
@@ -856,7 +859,7 @@ export default {
       } else {
         this.form.to = this.to.year + '-' + '0' + toMonth + '-' + getDaysInMonth(this.to.year, toMonth);
       }
-      console.log('form: ', this.form);
+
       temp = parseInt(this.from.month);
 
       if (temp >= 9) {
@@ -865,7 +868,7 @@ export default {
         this.form.from = this.from.year + '-' + '0' + (temp + 1) + '-' + '01';
       }
 
-      console.log('form: ', this.form);
+
 
       if (this.validateForm() == false) {
         return;
@@ -879,10 +882,10 @@ export default {
           this.form
         );
 
-        console.log('response.data: ', response.data);
+
         const fromDate = this.form.from.slice(5, 7);
         const toDate = this.form.to.slice(5, 7);
-        console.log('fromDate: ', fromDate, ' toDate: ', toDate);
+
         let totalDays = 0;
         let totalPresent = 0;
         for (let i = fromDate - 1; i < toDate; i++) {
@@ -954,7 +957,7 @@ export default {
             periodDays: days,
             payableDays: attendance,
             pfEligible: this.client?.pf_enable !== false,
-            esiEligible: Boolean(this.employee.esi) && this.client?.esic_enable !== false,
+            esiEligible: isEsiCovered(this.employee, this.client),
             lwfEligible: this.employee.lwf === true,
             otEarnings: this.attendanceData[i].otEarnings,
             incentives: this.attendanceData[i].incentives,
@@ -1012,7 +1015,7 @@ export default {
           return;
         }
 
-        console.log('this.attendanceData: ', this.attendanceData);
+
         this.attendance.totalPresent = totalPresent;
 
         //creating wage period
@@ -1024,11 +1027,11 @@ export default {
           this.months[toDate - 1].short +
           '-' +
           this.form.to.slice(2, 4);
-        console.log('totalDays: ', totalDays, ' totalPresent: ', totalPresent);
-        console.log('response: ', this.attendanceData);
+
+
         this.showSlip = true;
       } catch (err) {
-        console.log('error: ', err);
+
         this.attendanceData = [];
         this.showSlip = false;
         const message = err.response?.status === 404
@@ -1155,14 +1158,14 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
         this.user = token.data.user;
         this.id = this.user._id;
         if (!token) {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

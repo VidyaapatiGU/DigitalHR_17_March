@@ -757,7 +757,7 @@ export default {
           this.role = this.user.roleType?.name || '';
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

@@ -423,14 +423,14 @@ export default {
     try {
       const userRes = await axiosClient.get(`/api/v1/user/get/${this.employee_userId}`);
       this.user = userRes.data.data[0];
-      console.log('res: ', this.user);
+
 
       this.form.user_id = this.user._id;
       this.form.name = this.user.name;
       this.form.email = this.user.email;
       this.form.whatsapp_no = this.user.whatsapp_no;
     } catch (err) {
-      console.log('error: ', err);
+
       //this.$router.push('/manage/users');
     }
   },
@@ -473,10 +473,10 @@ export default {
           `/api/v1/document/upload/${this.form.document_type}/${this.employee_userId}`,
           formData
         );
-        console.log(documentRes);
+
         this.form.document_url = documentRes.data.location.Location;
         this.form.document_url_id = documentRes.data.file_id;
-        console.log('form', this.form);
+
         const res = await axiosClient.put(
           `/api/v1/employee/update/document/${this.employee_userId}`,
           this.form
@@ -498,26 +498,26 @@ export default {
         this.file = null;
         this.form.document_type = '';
 
-        console.log('this.submitedDocuments: ', this.submitedDocuments);
+
       } catch (err) {
-        console.log('error: ', err);
+        toast.error('Document upload failed. Please try again.', { autoClose: 2500 });
       }
     },
 
     handleFile() {
       this.file = this.$refs.file.files[0];
-      console.log(this.file);
+
     },
 
     async handleAddClientDetails() {
-      console.log('form: ', this.form);
+
       if (this.validateForm() == false) {
         return;
       }
 
       try {
         const res = await axiosClient.put(`/api/v1/client/add/details/${this.userId}`, this.form);
-        console.log(res);
+
 
         if (res) {
           toast.success(`Client Added`, {
@@ -526,7 +526,7 @@ export default {
         }
         this.formPage = 3;
       } catch (err) {
-        console.log('error: ', err);
+
         if (err.response.status == 409) {
           toast.error(`User Already Exist`, {
             autoClose: 1500,
@@ -540,16 +540,16 @@ export default {
     },
 
     nameWithLang({ name }) {
-      console.log(name);
+
       return `${name} `;
     },
     changeFormPage() {
-      console.log('changeFormPage');
+
       this.formPage = 2;
     },
 
     validateForm() {
-      console.log('validateForm');
+
 
       if (this.form.name === '') {
         toast.info(`Enter Name`, { autoClose: 1000 });
@@ -639,14 +639,14 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
 
         if (!token) {
           this.$router.push('/login');
         }
         this.form.user_id = token.data.user._id;
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

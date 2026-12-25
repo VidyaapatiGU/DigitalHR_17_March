@@ -416,14 +416,14 @@ export default {
   async created() {
     //const currentPageUrl = window.location.href;
     //  const currentPageUrlArray = currentPageUrl.split('/');
-    console.log('created');
+
     await this.getCurrent();
-    console.log(this.user_id);
+
     try {
       const clientRes = await axiosClient.get(`/api/v1/client/get/${this.clientId}`);
       const clientData = clientRes.data.data[0];
       this.client = clientData;
-      console.log('res: ', clientRes.data.data[0]);
+
       this.form = {
         _id: clientData._id,
         name: clientData.name,
@@ -448,19 +448,19 @@ export default {
         },
         incorporation_type: clientData.incorporation_type,
       };
-      console.log('user id');
-      console.log(this.user_id);
+
+
       const userRes = await axiosClient.get(`/api/v1/user/get/${this.user_id}`);
-      console.log('userRes');
-      console.log(userRes);
+
+
 
       const userData = userRes.data.data[0];
       this.form.address = userData.address;
 
-      console.log('form: ', this.form);
+
     } catch (err) {
-      console.log(err);
-    }
+        toast.error('Unable to load client details. Please refresh and try again.', { autoClose: 2500 });
+      }
   },
 
   mounted() {
@@ -493,16 +493,16 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
 
         if (!token) {
           this.$router.push('/login');
         }
 
         this.user_id = token.data.user._id;
-        console.log(this.user_id);
+
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

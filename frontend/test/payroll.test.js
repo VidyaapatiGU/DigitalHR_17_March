@@ -5,6 +5,7 @@ import {
   calculatePayableDays,
   calculatePfContributionWage,
   calculateStatutoryWageBase,
+  isEsiCovered,
   prorateAmount,
 } from '../src/utils/payroll.js';
 
@@ -154,6 +155,12 @@ test('deducts employee ESIC once average daily wages exceed ₹176', () => {
   assert.equal(payroll.esi, 34);
 });
 
+test('recognizes existing ESIC enrollment from an IP number when the flag is absent', () => {
+  assert.equal(isEsiCovered({ ip_number: '1234567890' }, { esic_enable: true }), true);
+  assert.equal(isEsiCovered({ esic_no: '9876543210' }, { esic_enable: true }), true);
+  assert.equal(isEsiCovered({ ip_number: '1234567890' }, { esic_enable: false }), false);
+});
+
 test('keeps incentives and reimbursements in gross pay but outside statutory wages', () => {
   const payroll = calculatePayroll({
     components: { basic: 10000 },
@@ -165,4 +172,23 @@ test('keeps incentives and reimbursements in gross pay but outside statutory wag
 
   assert.equal(payroll.statutoryWageBase, 10000);
   assert.equal(payroll.grossSalary, 12500);
+});
+
+test('includes other allowances and overtime in gross pay and deducts advances and other deductions', () => {
+  const payroll = calculatePayroll({
+    components: { basic: 10000, otherAllowance: 1000 },
+    periodDays: 30,
+    payableDays: 30,
+    pfEligible: false,
+    esiEligible: false,
+    otEarnings: 1000,
+    incentives: 500,
+    reimbursement: 250,
+    advances: 300,
+    tdsOther: 200,
+  });
+
+  assert.equal(payroll.grossSalary, 12750);
+  assert.equal(payroll.totalDeduction, 500);
+  assert.equal(payroll.netWages, 12250);
 });

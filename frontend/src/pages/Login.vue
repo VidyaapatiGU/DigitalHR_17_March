@@ -278,7 +278,7 @@ export default {
       this.$router.push('/employee/login');
     },
     async handleLogin() {
-      console.log('form: ', this.form);
+
 
       if (!this.form.email) {
         toast.info(`Enter email`, {
@@ -302,7 +302,7 @@ export default {
             : { username: this.form.email, password: this.form.password };
 
         const response = await axiosClient.post(`/api/v1/user/login`, payload);
-        console.log(response.data);
+
 
         localStorage.setItem('token', response.data.token);
         await applyThemeBeforeNavigation(response.data.data, async () => {

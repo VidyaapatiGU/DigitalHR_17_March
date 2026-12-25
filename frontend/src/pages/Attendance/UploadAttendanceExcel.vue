@@ -386,7 +386,6 @@ export default {
       role: '',
       items: [],
       originalItems: [],
-      notifications: [],
       leavesBalanceData: [],
       leaveDefaults: { cl: 0, sl: 0, pl: 0 },
 
@@ -438,18 +437,17 @@ export default {
       const res = await axiosClient.get(
         `/api/v1/employee/client/${this.user._id}`
       );
-      console.log('res.data.data: ', res.data.data);
+
       this.originalItems = res.data.data;
       this.leavesBalanceData = res.data.data;
-      const notifications = await axiosClient.get(`/api/v1/notification/getall/${this.user._id}`);
-      this.notifications = notifications.data.data;
-      console.log(' this.notifications: ', this.notifications);
     } catch (err) {
-      console.log('error: ', err);
+      this.originalItems = [];
+      this.leavesBalanceData = [];
+      toast.error('Unable to load the employee list. Please try again.', { autoClose: 3000 });
     }
 
     this.items = this.originalItems;
-    console.log('Employees: ', this.items);
+
   },
 
   mounted() {
@@ -764,7 +762,7 @@ export default {
     },
     async uploadFile() {
       if (!this.file) {
-        console.log("No file selected");
+
         toast.info("Select File", { autoClose: 1500 });
         return;
       }
@@ -774,17 +772,17 @@ export default {
       }
 
       // Prepare additional form details (month_year, month, year)
-      console.log("this.month_year: ", this.month_year);
+
       const temp = parseInt(this.month_year.month);
       if (temp >= 9) {
         this.form.month_year = this.month_year.year + "-" + (temp + 1) + "-01";
       } else {
         this.form.month_year = this.month_year.year + "-0" + (temp + 1) + "-01";
       }
-      console.log("this.month_year1: ", this.month_year);
+
       this.form.month = months[temp].name;
       this.form.year = this.month_year.year;
-      console.log("Form data:", this.form);
+
 
       const reader = new FileReader();
       reader.onload = async (event) => {
@@ -794,7 +792,7 @@ export default {
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
         const jsonData = XLSX.utils.sheet_to_json(worksheet);
-        console.log("Excel Data:", jsonData);
+
 
         const readField = (row, keys) => {
           for (const key of keys) {
@@ -858,7 +856,7 @@ export default {
           toast.error('Enter full dates as DD/MM/YYYY or YYYY-MM-DD, and make each date count match its leave count.', { autoClose: 4000 });
           return;
         }
-        console.log("Leave Records from Excel:", leaveRecords);
+
 
         const employeeCodes = new Set(
           (this.leavesBalanceData || []).map((e) => String(e.emp_no || "").trim()).filter(Boolean)
@@ -989,7 +987,7 @@ export default {
         }
       }
 
-        console.log("this.leavesBalanceData", this.leavesBalanceData);
+
         const selectedYear = Number(this.month_year?.year);
         const selectedMonth = Number(this.month_year?.month) + 1; // month picker is 0-indexed
         const monthStr = String(selectedMonth).padStart(2, "0");
@@ -1092,20 +1090,20 @@ export default {
           }
         });
 
-        console.log("Updated Leave Data:", updatedLeaveData);
+
 
         // Submit the updated leave data to your backend
         await this.submitLeaveDays(updatedLeaveData);
 
         const date = Date();
-        console.log("date: ", Date());
+
 
         // Redirect after both operations complete
         setTimeout(() => {
           this.$router.push("/manage/attendance");
         }, 2000);
       } catch (err) {
-        console.log("Error in processAndUpload: ", err);
+
         toast.error("Upload failed", { autoClose: 1500 });
       }
     },
@@ -1161,11 +1159,11 @@ export default {
     async retrieveLeavesBalance() {
         try {
           const res = await axiosClient.get(`/api/v1/employee/client/${this.user._id}`);
-          console.log('Leaves Balance Data: ', res.data);
+
           this.leavesBalanceData = res.data.data;
 
         } catch (err) {
-          console.log('Error retrieving leaves balance:', err);
+
           toast.error('Error retrieving leaves balance');
         }
     },
@@ -1185,12 +1183,12 @@ export default {
                 pl: emp.updatedLeaves.pl,
               },
             };
-            console.log(`Updating leaves for employee ${emp.emp_code}:`, payload);
+
             const res = await axiosClient.put(
               `/api/v1/employee/updateempwithcode/${emp.emp_code}`,
               payload
             );
-            console.log("Update response for employee", emp.emp_code, ":", res.data);
+
             if (res?.data?.message === "Employee Not Found") {
               notFoundCodes.push(emp.emp_code);
             }
@@ -1305,9 +1303,9 @@ export default {
           this.$router.push('/login');
         }
         this.user = token.data.user;
-        console.log(' this.user : ', this.user);
+
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 

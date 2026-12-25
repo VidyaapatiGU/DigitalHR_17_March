@@ -295,12 +295,12 @@ export default {
       const res = await axiosClient.get(`/api/v1/role/getall`);
       this.originalItems = res.data.data;
 
-      console.log(this.originalItems);
+
     } catch (err) {
-      console.log('error: ', err);
-    }
+        toast.error('Unable to load roles. Please refresh and try again.', { autoClose: 2500 });
+      }
     this.items = this.originalItems;
-    console.log(this.items);
+
   },
 
   mounted() {
@@ -342,7 +342,7 @@ export default {
           }, 2000);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -357,7 +357,7 @@ export default {
           this.items = this.items.filter((item) => item._id != id);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -388,7 +388,7 @@ export default {
           }, 2000);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(err.response.data.errors.map((error) => error.msg).join(', '));
       }
     },
@@ -405,18 +405,18 @@ export default {
     },
 
     hanldeRow(item) {
-      console.log('handleRow Called: ', item);
+
     },
 
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
         if (!token) {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

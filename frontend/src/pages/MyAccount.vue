@@ -131,6 +131,18 @@
     height: 100px;
   }
 }
+
+@media (max-width: 575px) {
+  .account-page { padding: 0.85rem; }
+  .account-header { margin-bottom: 1rem; }
+  .details-card-header,
+  .details-card-body,
+  .profile-card-body { padding: 1rem; }
+  .document-list-row { align-items: flex-start; flex-wrap: wrap; gap: 0.65rem; }
+  .document-list-row > button { margin-left: auto; }
+  .edit-actions { flex-direction: column-reverse; }
+  .edit-actions .btn { width: 100%; }
+}
 </style>
 
 <template>
@@ -158,9 +170,9 @@
                 src="../assets/profile-circle.svg"
                 alt="Default Profile Picture"
               />
-              <label v-if="isEditing" class="position-absolute bottom-0 end-0 bg-primary text-white rounded-circle p-2 cursor-pointer shadow-sm" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">
-                <i class="bi bi-camera"></i>
-                <input type="file" @change="onFileChange" class="d-none" accept="image/*" />
+              <label v-if="isEditing" class="position-absolute bottom-0 end-0 bg-primary text-white rounded-circle p-2 cursor-pointer shadow-sm" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;" aria-label="Choose profile photo">
+                <i class="bi bi-camera" aria-hidden="true"></i>
+                <input type="file" @change="onFileChange" class="d-none" accept="image/jpeg,image/png,image/webp" />
               </label>
             </div>
             <div class="profile-name">{{ user.name }}</div>
@@ -326,6 +338,8 @@
 <script>
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { toast } from 'vue3-toastify';
+import 'vue3-toastify/dist/index.css';
 
 import axiosClient from '../axiosClient';
 export default {
@@ -446,26 +460,36 @@ export default {
     },
 
     onFileChange(e) {
-      const file = e.target.files[0];
-      if (file) {
-        this.editForm.profile = file;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          this.editForm.profileData = ev.target.result;
-          this.profile = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        toast.error('Choose a JPG, PNG, or WebP profile photo.', { autoClose: 2200 });
+        return;
       }
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error('Profile photos must be 2 MB or smaller.', { autoClose: 2200 });
+        return;
+      }
+
+      this.editForm.profile = file;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        this.editForm.profileData = ev.target.result;
+        this.profile = ev.target.result;
+      };
+      reader.onerror = () => toast.error('Unable to read this profile photo.', { autoClose: 2200 });
+      reader.readAsDataURL(file);
     },
 
     async saveProfile() {
       const email = this.editForm.email.trim().toLowerCase();
       if (!this.editForm.name.trim()) {
-        window.alert('Enter a name.');
+        toast.error('Enter a name.', { autoClose: 1800 });
         return;
       }
       if (this.isAdminRole && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        window.alert('Enter a valid email address.');
+        toast.error('Enter a valid email address.', { autoClose: 1800 });
         return;
       }
 
@@ -490,10 +514,9 @@ export default {
 
         await this.getCurrent();
         this.isEditing = false;
-        alert('Profile updated successfully!');
+        toast.success('Profile updated successfully.', { autoClose: 1800 });
       } catch (err) {
-        console.log('error: ', err);
-        window.alert(err.response?.data?.message || 'Failed to update profile.');
+        toast.error(err.response?.data?.message || 'Failed to update profile.', { autoClose: 2400 });
       } finally {
         this.loading = false;
       }
@@ -513,11 +536,11 @@ export default {
 
       const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
       if (!allowedTypes.includes(file.type)) {
-        window.alert('Choose a PDF, JPG, or PNG file.');
+        toast.error('Choose a PDF, JPG, or PNG file.', { autoClose: 2200 });
         return;
       }
       if (file.size > 4 * 1024 * 1024) {
-        window.alert('Documents must be 4 MB or smaller.');
+        toast.error('Documents must be 4 MB or smaller.', { autoClose: 2200 });
         return;
       }
 
@@ -545,9 +568,9 @@ export default {
         });
         Object.assign(this.user, linked.data.data || {});
         window.dispatchEvent(new CustomEvent('client-documents-updated', { detail: this.user }));
-        window.alert(`${this.clientDocuments.find((document) => document.type === type)?.label || 'Document'} uploaded successfully.`);
+        toast.success(`${this.clientDocuments.find((document) => document.type === type)?.label || 'Document'} uploaded successfully.`, { autoClose: 1800 });
       } catch (error) {
-        window.alert(error.response?.data?.message || 'Unable to upload document.');
+        toast.error(error.response?.data?.message || 'Unable to upload document.', { autoClose: 2400 });
       } finally {
         this.isUploadingClientDocument = false;
         this.uploadProgress = 0;
@@ -571,7 +594,7 @@ export default {
           this.profile = this.user.profile;
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 

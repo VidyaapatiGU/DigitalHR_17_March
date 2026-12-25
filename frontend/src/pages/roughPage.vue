@@ -45,12 +45,12 @@ export default {
 
   created() {
     this.data = this.getData();
-    console.log('data: ', this.data);
+
   },
 
   methods: {
     downloadSalarySheet() {
-      console.log('downloadSalarySheet called');
+
 
       // Define headers and data structure as an array of arrays
       const headers = [
@@ -304,18 +304,18 @@ export default {
       formData.append('file', this.file);
       try {
         const data = await axiosClient.post('/api/v1/document/upload', formData);
-        console.log(data);
+
         toast.success(`File uploaded successfully`, {
           autoClose: 1500,
         });
       } catch (err) {
-        console.log('');
+        toast.error('Upload failed. Please try again.', { autoClose: 2500 });
       }
     },
 
     handleFile() {
       this.file = this.$refs.file.files[0];
-      console.log(this.file);
+
     },
   },
 };

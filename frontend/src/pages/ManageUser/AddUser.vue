@@ -323,10 +323,12 @@ export default {
 
       const teams = await axiosClient.get(`/api/v1/team/getall`);
       this.teams = teams.data.data;
-      console.log('departments : ', this.departments);
-      console.log('roles : ', this.roles);
-      console.log('teams : ', this.teams);
-    } catch (err) {}
+
+
+
+    } catch (err) {
+        toast.error('Unable to load organization details. Please refresh and try again.', { autoClose: 2500 });
+      }
 
     try {
       const clients = await axiosClient.get(`/api/v1/client/get/all/clients`);
@@ -359,15 +361,15 @@ export default {
       if (this.form.pin_code.length >= 6) {
         try {
           const res = await axiosClient.get(`https://dev.apiman.in/pincode/${this.form.pin_code}`);
-          console.log('res: ', res);
+
           if (res.data[0]) {
             // this.form.city = res.data[0].PostOffice[0].name;
             this.form.state = res.data.PostOffice[0].State;
             this.form.country = res.data.PostOffice[0].Country;
           }
         } catch (err) {
-          console.log('error: ', err);
-        }
+        toast.error('Unable to load organization details. Please refresh and try again.', { autoClose: 2500 });
+      }
       }
     },
 
@@ -410,7 +412,7 @@ export default {
     },
 
     validateForm() {
-      console.log('validateForm');
+
       if (this.form.name == '') {
         toast.info(`Enter Name`, { autoClose: 1000 });
         return false;
@@ -481,19 +483,19 @@ export default {
     },
 
     nameWithLang({ name }) {
-      console.log(name);
+
       return `${name} `;
     },
 
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
         if (!token) {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

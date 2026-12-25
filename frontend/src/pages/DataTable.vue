@@ -200,24 +200,13 @@ export default {
 
   methods: {
     handleEntriesPerPage(option) {
-      console.log(
-        'option: ',
-        option,
-        ' entriesPerPage: ',
-        this.entriesPerPage,
-        ' this.entries:  ',
-        this.entries,
-        ' option + this.entries: ',
-        option + this.entries,
-        ' option - this.entries: ',
-        option - this.entriesPerPage
-      );
+
       let tempEntries = this.entries;
       if (option < this.entriesPerPage) {
         let tempItems = [];
         for (let i = 0; i < option; i++) {
           tempItems.push(this.items[i]);
-          console.log(' this.items[i]: ', this.items[i]);
+
         }
 
         this.items = tempItems;
@@ -231,11 +220,11 @@ export default {
         ) {
           this.items.push(this.originalItems[i]);
           tempEntries++;
-          console.log('this.originalItems[i]: ', this.originalItems[i]);
+
         }
         this.entries = tempEntries;
       }
-      console.log('this.entries:  ', this.entries);
+
       this.entriesPerPage = option;
     },
 
@@ -248,12 +237,12 @@ export default {
       ) {
         tempItems.push(this.originalItems[i]);
         this.entries++;
-        console.log('i: ', i, '  this.originalItems[i]: ', this.originalItems[i]);
+
       }
       if (tempItems.length > 0) {
         this.items = tempItems;
         //this.entries += this.entriesPerPage;
-        console.log('this.entries: ', this.entries);
+
       }
     },
 
@@ -266,13 +255,13 @@ export default {
         i--
       ) {
         tempItems.push(this.originalItems[i]);
-        console.log('i: ', i, '  this.originalItems[i]: ', this.originalItems[i]);
+
       }
       if (tempItems.length > 0) {
         this.items = tempItems;
         this.items.reverse();
         this.entries -= this.entriesPerPage;
-        console.log('entries: ', this.entries);
+
         if (this.entries < 0) this.entries = 0;
       }
     },
@@ -293,7 +282,7 @@ export default {
     },
 
     hanldeRow(item) {
-      console.log('handleRow Called: ', item);
+
     },
   },
 };

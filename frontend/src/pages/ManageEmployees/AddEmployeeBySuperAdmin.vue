@@ -307,7 +307,7 @@ export default {
     await this.getCurrent();
     try {
       const getClient = await axiosClient.get(`/api/v1/client/get/${this.clientId}`);
-      console.log('getClient: ', getClient);
+
       this.form.client_id = this.clientId;
       this.form.client_user_id = getClient.data.data[0].user_id;
       const departments = await axiosClient.get(`/api/v1/department/getall`);
@@ -319,8 +319,8 @@ export default {
       const teams = await axiosClient.get(`/api/v1/team/getall`);
       this.teams = teams.data.data;
       /* console.log('departments : ', this.departments);
-      console.log('roles : ', this.roles);
-      console.log('teams : ', this.teams); */
+
+ */
       for (let i = 0; i < this.roles.length; i++) {
         if (this.roles[i].name === 'employee') {
           this.selected_roleType = this.roles[i];
@@ -340,8 +340,10 @@ export default {
         }
       }
 
-      console.log('form: ', this.form);
-    } catch (err) {}
+
+    } catch (err) {
+        toast.error('Unable to load required employee information. Please refresh and try again.', { autoClose: 2500 });
+      }
   },
 
   mounted() {
@@ -364,15 +366,15 @@ export default {
       if (this.form.pin_code.length >= 6) {
         try {
           const res = await axiosClient.get(`https://dev.apiman.in/pincode/${this.form.pin_code}`);
-          console.log('res: ', res);
+
           if (res.data[0]) {
             // this.form.city = res.data[0].PostOffice[0].name;
             this.form.state = res.data.PostOffice[0].State;
             this.form.country = res.data.PostOffice[0].Country;
           }
         } catch (err) {
-          console.log('error: ', err);
-        }
+        toast.error('Unable to load required employee information. Please refresh and try again.', { autoClose: 2500 });
+      }
       }
     },
 
@@ -385,13 +387,13 @@ export default {
       this.form.roleType = this.selected_roleType._id;
       this.form.department = this.selected_department._id;
 
-      console.log('form: ', this.form);
+
 
       try {
         const res = await axiosClient.post(`api/v1/employee/add`, this.form);
 
         if (res) {
-          console.log(res);
+
           toast.success(`Employee Added`, {
             autoClose: 1500,
           });
@@ -401,7 +403,7 @@ export default {
           }, 2000);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         if (err.response.status == 409) {
           toast.error(`User Already Exist`, {
             autoClose: 1500,
@@ -415,7 +417,7 @@ export default {
     },
 
     validateForm() {
-      console.log('validateForm');
+
       if (this.form.name == '') {
         toast.info(`Enter Name`, { autoClose: 1000 });
         return false;
@@ -492,7 +494,7 @@ export default {
     },
 
     nameWithLang({ name }) {
-      console.log(name);
+
       return `${name} `;
     },
 
@@ -508,7 +510,7 @@ export default {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

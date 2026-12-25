@@ -525,7 +525,7 @@ import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
-import { calculatePayroll, calculatePayableDays, roundCurrency } from '../../utils/payroll';
+import { calculatePayroll, calculatePayableDays, isEsiCovered, roundCurrency } from '../../utils/payroll';
 
 export default {
   name: 'WageSlip',
@@ -633,7 +633,7 @@ export default {
     try {
       const res = await axiosClient.post(`/api/v1/attendance/get/employee/${this.attandanceId}`);
       this.attendance = res.data;
-      console.log('attendance: ', res.data);
+
 
       /*   
       const attendance = await axiosClient.get(`/api/v1/attendance/get/${this.attandanceId}`);
@@ -642,15 +642,15 @@ export default {
       this.attandanceData = this.attendanceData.month_year.slice(0, 10);
       */
 
-      console.log(this.email);
+
       const employee = await axiosClient.get(`/api/v1/employee/get/by/email/${this.email}`);
-      console.log(employee);
+
       this.employee = employee.data.data;
-      console.log('employee: ', this.employee);
+
 
       const client = await axiosClient.get(`/api/v1/client/get/${this.employee.client_user_id}`);
       this.client = client.data.data[0];
-      console.log('client: ', this.client);
+
 
       this.attendance.month_year = this.attendance.month_year.slice(0, 10);
 
@@ -659,8 +659,8 @@ export default {
       this.month = parseInt(split[1]);
       this.year = split[0];
 
-      console.log('wage slip');
-      console.log(this.attendance);
+
+
       const calAtendence = calculatePayableDays({
         periodDays: this.attendance.totalWorkingDays,
         present: this.attendance.present,
@@ -670,14 +670,17 @@ export default {
         numberOfPL: this.attendance.numberOfPL,
         leaveBalances: this.employee.leaves,
       });
-      console.log(calAtendence);
-      console.log(this.employee.gross);
+
+
       this.calculateSalary(this.employee.gross, this.attendance.totalWorkingDays, calAtendence, this.attendance);
 
       //  console.log('employee: ', this.employee);
       //  console.log('attendance: ', this.attendance);
     } catch (err) {
-      //  console.log('error: ', err);
+      this.attendance = {};
+      this.employee = {};
+      this.client = {};
+      toast.error('Unable to load this wage slip. Check the employee and attendance details, then try again.', { autoClose: 3500 });
     }
 
     //console.log(this.items);
@@ -714,7 +717,7 @@ export default {
         periodDays: days,
         payableDays: attendance,
         pfEligible: this.client?.pf_enable !== false,
-        esiEligible: Boolean(this.employee.esi) && this.client?.esic_enable !== false,
+        esiEligible: isEsiCovered(this.employee, this.client),
         lwfEligible: this.employee.lwf === true,
         otEarnings: monthlyInputs.otEarnings,
         incentives: monthlyInputs.incentives,
@@ -827,8 +830,6 @@ export default {
         this.$router.push('/login');
       }
 
-      try {
-      } catch (err) {}
     },
   },
 };

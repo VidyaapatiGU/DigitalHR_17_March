@@ -428,12 +428,12 @@ export default {
       }
 
     } catch (err) {
-      console.log('error: ', err);
-    }
+        toast.error('Unable to load organization details. Please refresh and try again.', { autoClose: 2500 });
+      }
   },
 
   async getByRow(row) {
-    console.log(row);
+
   },
 
   mounted() {

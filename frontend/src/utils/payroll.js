@@ -67,6 +67,26 @@ export const ESI_WAGE_CEILING = 21000;
 export const ESI_EMPLOYEE_EXEMPTION_DAILY_WAGE = 176;
 const MONTHLY_WAGE_DIVISOR = 26;
 
+const isEnabledFlag = (value) => {
+  if (value === true || value === 1) return true;
+  if (typeof value === 'string') {
+    return ['true', 'yes', 'y', '1'].includes(value.trim().toLowerCase());
+  }
+  return false;
+};
+
+/**
+ * A saved ESIC IP number also confirms that the employee is enrolled, including
+ * records created before the separate `esi` flag was added to the employee form.
+ */
+export const isEsiCovered = (employee = {}, client = {}) => {
+  if (client?.esic_enable === false) return false;
+  const hasInsuranceNumber = Boolean(
+    String(employee?.ip_number || employee?.esic_no || '').trim()
+  );
+  return isEnabledFlag(employee?.esi) || hasInsuranceNumber;
+};
+
 const normalizeMonthKey = (monthYear) => {
   if (!monthYear) return '';
   const match = String(monthYear).match(/^(\d{4})[-/](\d{1,2})/);

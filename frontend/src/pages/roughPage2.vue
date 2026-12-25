@@ -283,14 +283,14 @@ export default {
     try {
       const res = await axiosClient.get(`/api/v1/user/getall`);
       this.originalItems = res.data.data;
-      console.log(this.originalItems);
+
     } catch (err) {
-      console.log('error: ', err);
-    }
+        toast.error('Unable to load users. Please refresh and try again.', { autoClose: 2500 });
+      }
 
     this.items = this.originalItems;
 
-    console.log(this.items);
+
   },
 
   mounted() {
@@ -323,7 +323,7 @@ export default {
           }, 1500);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -340,7 +340,7 @@ export default {
           }, 1500);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -370,7 +370,7 @@ export default {
           });
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
@@ -387,30 +387,19 @@ export default {
           }, 1500);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         toast.error(`Some Thing Went Wrong`);
       }
     },
 
     handleEntriesPerPage(option) {
-      console.log(
-        'option: ',
-        option,
-        ' entriesPerPage: ',
-        this.entriesPerPage,
-        ' this.entries:  ',
-        this.entries,
-        ' option + this.entries: ',
-        option + this.entries,
-        ' option - this.entries: ',
-        option - this.entriesPerPage
-      );
+
       let tempEntries = this.entries;
       if (option < this.entriesPerPage) {
         let tempItems = [];
         for (let i = 0; i < option; i++) {
           tempItems.push(this.items[i]);
-          console.log(' this.items[i]: ', this.items[i]);
+
         }
 
         this.items = tempItems;
@@ -424,11 +413,11 @@ export default {
         ) {
           this.items.push(this.originalItems[i]);
           tempEntries++;
-          console.log('this.originalItems[i]: ', this.originalItems[i]);
+
         }
         this.entries = tempEntries;
       }
-      console.log('this.entries:  ', this.entries);
+
       this.entriesPerPage = option;
     },
 
@@ -441,12 +430,12 @@ export default {
       ) {
         tempItems.push(this.originalItems[i]);
         this.entries++;
-        console.log('i: ', i, '  this.originalItems[i]: ', this.originalItems[i]);
+
       }
       if (tempItems.length > 0) {
         this.items = tempItems;
         //this.entries += this.entriesPerPage;
-        console.log('this.entries: ', this.entries);
+
       }
     },
 
@@ -459,13 +448,13 @@ export default {
         i--
       ) {
         tempItems.push(this.originalItems[i]);
-        console.log('i: ', i, '  this.originalItems[i]: ', this.originalItems[i]);
+
       }
       if (tempItems.length > 0) {
         this.items = tempItems;
         this.items.reverse();
         this.entries -= this.entriesPerPage;
-        console.log('entries: ', this.entries);
+
         if (this.entries < 0) this.entries = 0;
       }
     },
@@ -475,7 +464,7 @@ export default {
     },
 
     FilterByName() {
-      console.log('Called FilterByName');
+
 
       if (!this.search) {
         this.items = [...this.originalItems];
@@ -498,12 +487,12 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
         if (!token) {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

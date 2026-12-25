@@ -634,9 +634,9 @@ export default {
   async created() {
     this.getCurrent();
     try {
-      console.log('employeeId: ', this.employeeId);
+
       const employeeRes = await axiosClient.get(`/api/v1/employee/get/${this.employeeId}`);
-      console.log('res: ', employeeRes);
+
       const employeeData = employeeRes.data.data;
 
       if (employeeData) {
@@ -688,7 +688,7 @@ export default {
         };
       }
 
-      console.log('form: ', this.form);
+
       const departments = await axiosClient.get(`/api/v1/department/getall`);
       this.departments = departments.data.data;
 
@@ -697,10 +697,12 @@ export default {
 
       const teams = await axiosClient.get(`/api/v1/team/getall`);
       this.teams = teams.data.data;
-      console.log('departments : ', this.departments);
-      console.log('roles : ', this.roles);
-      console.log('teams : ', this.teams);
-    } catch (err) {}
+
+
+
+    } catch (err) {
+        toast.error('Unable to load employee details. Please refresh and try again.', { autoClose: 2500 });
+      }
   },
 
   mounted() {
@@ -893,12 +895,12 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
         if (!token) {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

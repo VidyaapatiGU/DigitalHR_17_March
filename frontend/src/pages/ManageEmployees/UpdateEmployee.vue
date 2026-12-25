@@ -726,9 +726,9 @@ export default {
     }
 
     try {
-      console.log('employeeId: ', this.employeeId);
+
       const employeeRes = await axiosClient.get(`/api/v1/employee/get/${this.employeeId}`);
-      console.log('res1: ', employeeRes);
+
       const employeeData = employeeRes.data.data;
 
       if (employeeData) {
@@ -783,7 +783,7 @@ export default {
         };
       }
 
-      console.log('form: ', this.form);
+
       const departments = await axiosClient.get(`/api/v1/department/getall`);
       this.departments = departments.data.data;
 
@@ -792,10 +792,12 @@ export default {
 
       const teams = await axiosClient.get(`/api/v1/team/getall`);
       this.teams = teams.data.data;
-      console.log('departments : ', this.departments);
-      console.log('roles : ', this.roles);
-      console.log('teams : ', this.teams);
-    } catch (err) {}
+
+
+
+    } catch (err) {
+        toast.error('Unable to load employee details. Please refresh and try again.', { autoClose: 2500 });
+      }
   },
 
   mounted() {
@@ -854,10 +856,10 @@ export default {
       this.form.gross = food_allow + basic + da + hra + conveyance;
     },
     handleDateChange() {
-      console.log('In handle Date Change');
-      console.log(this.form.date_of_joining);
+
+
       this.form.date_of_joining = this.formattedDate;
-      console.log(this.form.date_of_joining);
+
     },
     selectEmployeeDocument(event, documentType) {
       const input = event.target;
@@ -943,7 +945,7 @@ export default {
           }, 2000);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         if (err.response.status == 404) {
           toast.error(`User Does Not Exist`, {
             autoClose: 1500,
@@ -955,7 +957,7 @@ export default {
         }
       }
 
-      console.log(this.form);
+
     },
 
     handleUpdateDocuments(e) {
@@ -1077,12 +1079,12 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
         if (!token) {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

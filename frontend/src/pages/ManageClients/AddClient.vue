@@ -553,7 +553,7 @@ export default {
       //console.log('roles : ', this.roles);
       //console.log('teams : ', this.teams);
     } catch (err) {
-      console.log('Error: ', err);
+
       toast.error(`Error on Data Loading!`, { autoClose: 1000 });
     }
   },
@@ -592,7 +592,7 @@ export default {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },
@@ -612,14 +612,14 @@ export default {
       /* if (this.form.pin_code.length >= 6) {
         try {
           const res = await axiosClient.get(`https://dev.apiman.in/pincode/${this.form.pin_code}`);
-          console.log('res: ', res);
+
           if (res.data[0]) {
             // this.form.city = res.data[0].PostOffice[0].name;
             this.form.state = res.data.PostOffice[0].State;
             this.form.country = res.data.PostOffice[0].Country;
           }
         } catch (err) {
-          console.log('error: ', err);
+
         }
       } */
     },
@@ -713,7 +713,7 @@ export default {
     },
 
     validateFormPage2() {
-      console.log('validateForm2');
+
       if (this.form.pan_card == '') {
         toast.error(`Enter Pan Card, Field Cannot Be Empty!`, { autoClose: 1000 });
         return;
@@ -747,7 +747,7 @@ export default {
     },
 
     validateFormPage3() {
-      console.log('validateForm3');
+
       if (this.form.contact_person.name == '') {
         toast.info(`Enter Contact Name, Field Cannot Be Empty!`, { autoClose: 1000 });
         return;
@@ -793,7 +793,7 @@ export default {
         this.formPage = 2;
         this.userAdded = true;
       } catch (err) {
-        console.log('error: ', err);
+
         if (err.response?.status == 409) {
           toast.error(`Email Already Registered!`, {
             autoClose: 1500,
@@ -878,7 +878,7 @@ export default {
         this.formPage = 2;
         this.userAdded = true;
       } catch (err) {
-        console.log('error: ', err);
+
         if (err.response.status == 409) {
           toast.error(`Email Already Registered`, {
             autoClose: 1500,
@@ -894,7 +894,7 @@ export default {
     },
 
     nameWithLang({ name }) {
-      console.log(name);
+
       return `${name} `;
     },
   },

@@ -267,7 +267,7 @@ export default {
   async created() {
     try {
       const userRes = await axiosClient.get(`/api/v1/user/get/${this.userId}`);
-      console.log('res: ', userRes);
+
       const userData = userRes.data.data[0];
 
       if (userData) {
@@ -282,12 +282,12 @@ export default {
 
       const teams = await axiosClient.get(`/api/v1/team/getall`);
       this.teams = teams.data.data;
-      console.log('departments : ', this.departments);
-      console.log('roles : ', this.roles);
-      console.log('teams : ', this.teams);
-      console.log('user : ', this.user);
+
+
+
+
     } catch (err) {
-      console.log('error: ', err);
+
       this.$router.push('/manage/users');
     }
 
@@ -318,7 +318,7 @@ export default {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

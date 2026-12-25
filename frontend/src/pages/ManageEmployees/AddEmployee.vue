@@ -594,8 +594,8 @@ export default {
       const teams = await axiosClient.get(`/api/v1/team/getall`);
       this.teams = teams.data.data;
       /*  console.log('departments : ', this.departments);
-      console.log('roles : ', this.roles);
-      console.log('teams : ', this.teams); */
+
+ */
       for (let i = 0; i < this.roles.length; i++) {
         if (this.roles[i].name === 'employee') {
           this.selected_roleType = this.roles[i];
@@ -615,8 +615,10 @@ export default {
         }
       }
 
-      console.log('form: ', this.form);
-    } catch (err) {}
+
+    } catch (err) {
+        toast.error('Unable to load required employee information. Please refresh and try again.', { autoClose: 2500 });
+      }
   },
 
   mounted() {
@@ -682,13 +684,13 @@ export default {
       this.form.department = this.selected_department._id;
       this.form.weeklyOff = this.form.weeklyOff.map(option => option.value);
 
-      console.log('form: ', this.form);
+
 
       try {
         const res = await axiosClient.post(`api/v1/employee/add`, this.form);
 
         if (res) {
-          console.log(res);
+
           toast.success(`Employee Added`, {
             autoClose: 1500,
           });
@@ -714,7 +716,7 @@ export default {
     },
 
     validateForm() {
-      console.log('validateForm');
+
       if (this.form.name == '') {
         toast.info(`Enter Name, Field Cannot Be Empty!`, { autoClose: 1000 });
         return false;
@@ -840,7 +842,7 @@ export default {
     },
 
     nameWithLang({ name }) {
-      console.log(name);
+
       return `${name} `;
     },
 
@@ -856,7 +858,7 @@ export default {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 
@@ -866,7 +868,7 @@ export default {
         this.form.client_id = client.data.data[0]._id;
         // console.log('form.client_id: ', this.form.client_id);
       } catch (err) {
-        console.log('error: ', err);
+        toast.error('Unable to load required employee information. Please refresh and try again.', { autoClose: 2500 });
       }
     },
   },

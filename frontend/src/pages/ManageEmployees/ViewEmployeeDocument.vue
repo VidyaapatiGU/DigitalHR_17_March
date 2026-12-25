@@ -173,23 +173,23 @@ export default {
   },
 
   async created() {
-    console.log('docId', this.docId, ' ', this.employeeId);
+
     this.getCurrent();
     const clientRes = await axiosClient.get(`/api/v1/employee/get/${this.employeeId}`);
     const employeeData = clientRes.data.data;
-    console.log('employeeData: ', employeeData);
+
     this.client = employeeData;
 
     if (this.docId == 'adhar_proof_url') {
-      console.log('adhar_proof_url: ');
+
       this.documentUrl = employeeData.adhar_proof_url;
     }
     if (this.docId == 'asci_proof_url') {
-      console.log('asci_proof_url: ');
+
       this.documentUrl = employeeData.asci_proof_url;
     }
     if (this.docId == 'bank_proof_url') {
-      console.log('gst_proof_url: ');
+
       this.documentUrl = employeeData.bank_proof_url;
     }
     await this.loadDocument(this.documentUrl);
@@ -232,16 +232,16 @@ export default {
     },
 
     nameWithLang({ name }) {
-      console.log(name);
+
       return `${name} `;
     },
     changeFormPage() {
-      console.log('changeFormPage');
+
       this.formPage = 2;
     },
 
     validateForm() {
-      console.log('validateForm');
+
 
       if (this.form.name === '') {
         toast.info(`Enter Name`, { autoClose: 1000 });
@@ -343,14 +343,14 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
 
         if (!token) {
           this.$router.push('/login');
         }
         this.form.user_id = token.data.user._id;
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

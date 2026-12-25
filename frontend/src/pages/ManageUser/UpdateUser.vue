@@ -278,7 +278,7 @@ export default {
     this.getCurrent();
     try {
       const userRes = await axiosClient.get(`/api/v1/user/get/${this.userId}`);
-      console.log('res: ', userRes);
+
       const userData = userRes.data.data[0];
 
       if (userData) {
@@ -301,7 +301,7 @@ export default {
         this.selected_client = userData.client_id || null;
       }
 
-      console.log('form: ', this.form);
+
       const departments = await axiosClient.get(`/api/v1/department/getall`);
       this.departments = departments.data.data;
 
@@ -313,9 +313,9 @@ export default {
       const clients = await axiosClient.get(`/api/v1/client/get/all/clients`);
       this.clients = clients.data.data.filter((client) => client.active !== false);
       this.clientsLoading = false;
-      console.log('departments : ', this.departments);
-      console.log('roles : ', this.roles);
-      console.log('teams : ', this.teams);
+
+
+
     } catch (err) {
       this.clientLoadError = 'Could not load clients. Refresh the page and try again.';
       this.clientsLoading = false;
@@ -361,7 +361,7 @@ export default {
           }, 2000);
         }
       } catch (err) {
-        console.log('error: ', err);
+
         if (err.response.status == 404) {
           toast.error(`User Does Not Exist`, {
             autoClose: 1500,
@@ -373,7 +373,7 @@ export default {
         }
       }
 
-      console.log(this.form);
+
     },
 
     validateForm() {
@@ -421,12 +421,12 @@ export default {
     async getCurrent() {
       try {
         const token = await axiosClient.get(`api/v1/user/getCurrent/`);
-        console.log('Token : ', token);
+
         if (!token) {
           this.$router.push('/login');
         }
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
     },

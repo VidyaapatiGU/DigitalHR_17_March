@@ -1207,37 +1207,6 @@
 </div>
 
 
-  <div
-    class="modal fade"
-    id="ModalNotification"
-    tabindex="-1"
-    aria-labelledby="ModalNotificationLabel"
-    aria-hidden="true"
-  >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="ModalNotificationLabel">Notifications</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <div v-if="notifications.length === 0" class="text-muted">No new notifications.</div>
-          <div v-for="notification in notifications" :key="notification._id" class="d-flex align-items-center gap-2 mb-2">
-            <div class="flex-grow-1 border rounded p-2" :class="`border-${notification.type || 'secondary'}`">
-              {{ notification.text }}
-            </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary" @click="handleDismiss(notification._id)">
-              Dismiss
-            </button>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- /////////////////////////////////////////////////////////////////////////////////////////////////////////// -->
   <div class="page-wrapper source-400 scroll">
     <div class="page-header-bar">
@@ -1584,7 +1553,6 @@ export default {
       employeeHolidayAssignments: [],
       userId: '',
       user: {},
-      notifications: [],
       holidays: '',
       holidayDateToRetrived: '',
       holidayDateToRetrivedUp: '',
@@ -1766,8 +1734,8 @@ export default {
       }
 
     } catch (err) {
-      console.log('error: ', err);
-    }
+        toast.error('Unable to complete this settings action. Please try again.', { autoClose: 2500 });
+      }
 
     this.fetchWeeklyOffSettings();
     this.retrieveLeaveData();
@@ -1815,17 +1783,6 @@ export default {
   }
   },
   methods: {
-    async handleDismiss(id) {
-      try {
-        const res = await axiosClient.put(`/api/v1/notification/dismiss/${id}`);
-        if (res.status === 201 || res.status === 200) {
-          this.notifications = this.notifications.filter((notification) => notification._id !== id);
-        }
-      } catch (err) {
-        console.error('Error dismissing notification:', err);
-        toast.error('Failed to dismiss notification', { autoClose: 1500 });
-      }
-    },
     async DeleteHoliday(holiday_id) {
       this.deleteHoliday = holiday_id;
     },
@@ -1913,7 +1870,7 @@ export default {
 
         const res = await axiosClient.put(`/api/v1/settings/working-hours/${this.user._id}`, data);
 
-        console.log('saveNoticeOfHours response:', res && res.data);
+
 
         if (res.status === 200) {
           // Refresh from server to reflect persisted data
@@ -2357,7 +2314,7 @@ export default {
           });
         }
       } catch (err) {
-        console.log(err);
+        toast.error('Unable to complete this settings action. Please try again.', { autoClose: 2500 });
       }
     },
 
@@ -2383,7 +2340,7 @@ export default {
           });
         }
       } catch (err) {
-        console.log(err);
+        toast.error('Unable to complete this settings action. Please try again.', { autoClose: 2500 });
       }
     },
 
@@ -2439,20 +2396,20 @@ export default {
           });
         }
       } catch (err) {
-        console.log(err);
+        toast.error('Unable to complete this settings action. Please try again.', { autoClose: 2500 });
       }
     },
 
     async handleAddHolidayPolicy() {
       try {
-        console.log('In Add');
+
         const data = {
           holidayDateTo: this.holidayDateToRetrived,
           holidayDateFrom: this.holidayDateFromRetrived,
         };
 
         const res = await axiosClient.post(`/api/v1/settings/holiday/to_from`, data);
-        console.log('Res: ', res);
+
         if (res.status == 201) {
           toast.success(`Holiday Policy Added`, {
             autoClose: 1000,
@@ -2472,7 +2429,7 @@ export default {
           });
         }
       } catch (err) {
-        console.log(err);
+        toast.error('Unable to complete this settings action. Please try again.', { autoClose: 2500 });
       }
     },
 
@@ -2487,7 +2444,7 @@ export default {
           `/api/v1/settings/holiday/to_from/update/${this.user._id}`,
           data
         );
-        console.log('Res: ', res);
+
         if (res.status == 200) {
           toast.success(`Holiday Policy Updated Successfully!`, {
             autoClose: 1000,
@@ -2502,7 +2459,7 @@ export default {
           });
         }
       } catch (err) {
-        console.log(err);
+        toast.error('Unable to complete this settings action. Please try again.', { autoClose: 2500 });
       }
     },
 
@@ -2879,7 +2836,7 @@ export default {
           this.slDays = leaveRecord.leaves.sl.length > 0 ? parseInt(leaveRecord.leaves.sl[0]) : 0;
           this.plDays = leaveRecord.leaves.pl.length > 0 ? parseInt(leaveRecord.leaves.pl[0]) : 0;
 
-          console.log("Updated Leave Days:", { clDays: this.clDays, slDays: this.slDays, plDays: this.plDays });
+
         } else {
           this.clDays = 0;
           this.slDays = 0;
@@ -2914,7 +2871,7 @@ export default {
         },
       };
 
-      console.log("Submitting leaveData:", leaveData);
+
 
       const res = await axiosClient.post("/api/v1/settings/add", leaveData);
 
@@ -3481,7 +3438,7 @@ async downloadWeeklyHolidayExcel() {
         this.user = token.data.user;
         this.userId = token.data.user._id;
       } catch (err) {
-        console.log('error: ', err);
+
         this.$router.push('/login');
       }
 
