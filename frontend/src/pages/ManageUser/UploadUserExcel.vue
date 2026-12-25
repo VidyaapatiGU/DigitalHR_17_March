@@ -50,7 +50,7 @@
             ref="fileInput"
             type="file"
             class="form-control"
-            accept=".xlsx,.xls"
+            accept=".csv,.xlsx"
             :disabled="isParsing || isUploading"
             @change="handleFileUpload"
           />
@@ -163,10 +163,10 @@
 </template>
 
 <script>
-import * as XLSX from 'xlsx';
 import { toast } from 'vue3-toastify';
 import 'vue3-toastify/dist/index.css';
 import axiosClient from '../../axiosClient';
+import { readSpreadsheetFile } from '../../utils/spreadsheet';
 
 const normalizeHeader = (value) => String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
 const normalizeCell = (value) => (value === null || value === undefined ? '' : String(value).trim());
@@ -214,18 +214,15 @@ export default {
       const file = event.target.files?.[0];
       this.resetUploadState();
       if (!file) return;
-      if (!/\.(xlsx|xls)$/i.test(file.name)) {
-        toast.error('Choose an .xlsx or .xls workbook.');
+      if (!/\.(csv|xlsx)$/i.test(file.name)) {
+        toast.error('Choose a .csv or .xlsx file.');
         event.target.value = '';
         return;
       }
 
       this.isParsing = true;
       try {
-        const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-        const firstSheetName = workbook.SheetNames[0];
-        if (!firstSheetName) throw new Error('The workbook has no sheets.');
-        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { defval: '', raw: false });
+        const rows = await readSpreadsheetFile(file);
 
         rows.forEach((sourceRow, index) => {
           const row = {};

@@ -115,7 +115,7 @@
                     type="file"
                     class="form-control"
                     id="inputGroupFile04"
-                    accept=".csv,.xlsx,.xls"
+                    accept=".csv,.xlsx"
                     aria-describedby="inputGroupFileAddon04"
                     aria-label="Upload"
                     @change="handleFileUpload"
@@ -291,8 +291,6 @@
 </template>
 
 <script>
-import * as XLSX from 'xlsx';
-
 import VueDatePicker from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
 
@@ -307,6 +305,7 @@ import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
+import { readSpreadsheetFile } from '../../utils/spreadsheet';
 
 export default {
   name: 'UploadXl',
@@ -483,19 +482,10 @@ export default {
       }
 
       try {
-        const isCsv = /\.csv$/i.test(this.file.name);
-        if (!isCsv && !/\.(xlsx|xls)$/i.test(this.file.name)) {
-          throw new Error('Choose a .csv, .xlsx, or .xls file.');
+        if (!/\.(csv|xlsx)$/i.test(this.file.name)) {
+          throw new Error('Choose a .csv or .xlsx file.');
         }
-        const data = isCsv
-          ? await this.file.text()
-          : new Uint8Array(await this.file.arrayBuffer());
-        const workbook = XLSX.read(data, { type: isCsv ? 'string' : 'array' });
-        const firstSheetName = workbook.SheetNames[0];
-        if (!firstSheetName) throw new Error('The file has no data sheet.');
-        const worksheet = workbook.Sheets[firstSheetName];
-
-        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+        const jsonData = await readSpreadsheetFile(this.file);
         this.rawExcelData = jsonData.map((row, index) => {
           const normalizedRow = this.normalizeRow(row);
           normalizedRow._excelRow = index + 2;

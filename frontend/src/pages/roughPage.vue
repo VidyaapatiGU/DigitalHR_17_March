@@ -31,8 +31,7 @@ import axiosClient from '../axiosClient';
 import { ToastifyContainer } from 'vue3-toastify';
 import { toast } from 'vue3-toastify';
 
-import * as XLSX from 'xlsx'; // Import the XLSX library
-import { saveAs } from 'file-saver';
+import { createWorkbook, downloadWorkbook } from '../utils/spreadsheet';
 
 export default {
   name: 'LoginForm',
@@ -49,7 +48,7 @@ export default {
   },
 
   methods: {
-    downloadSalarySheet() {
+    async downloadSalarySheet() {
 
 
       // Define headers and data structure as an array of arrays
@@ -95,15 +94,13 @@ export default {
       ];
 
       // Convert headers to worksheet format
-      const worksheet = XLSX.utils.aoa_to_sheet(headers);
-
-      // Merge cells for grouped headers
-      worksheet['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }, // Merge "Employee Details" header
-        { s: { r: 0, c: 4 }, e: { r: 0, c: 9 } }, // Merge "Minimum Wages" header
-        { s: { r: 0, c: 10 }, e: { r: 0, c: 14 } }, // Merge "Deductions" header
-        { s: { r: 0, c: 15 }, e: { r: 0, c: 16 } }, // Merge "Net Wages" header
-      ];
+      const workbook = await createWorkbook();
+      const worksheet = workbook.addWorksheet('Salary Sheet');
+      worksheet.addRows(headers);
+      worksheet.mergeCells(1, 1, 1, 4);
+      worksheet.mergeCells(1, 5, 1, 10);
+      worksheet.mergeCells(1, 11, 1, 15);
+      worksheet.mergeCells(1, 16, 1, 17);
 
       // Prepare data rows
       const dataRows = this.data.map((item) => [
@@ -126,19 +123,18 @@ export default {
         item.net_salary,
       ]);
 
-      // Append data rows to worksheet starting from the 3rd row to place them after the headers
-      XLSX.utils.sheet_add_aoa(worksheet, dataRows, { origin: -1 });
-
-      // Create a new workbook and add the worksheet to it
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
-
-      // Generate the Excel file and trigger the download
-      const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-      const blob = new Blob([excelBuffer], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-      saveAs(blob, `tempSalarySheet.xlsx`);
+      worksheet.addRows(dataRows);
+      worksheet.columns = Array.from({ length: 17 }, (_, index) => ({
+        width: index < 4 ? 18 : 16,
+      }));
+      for (const rowNumber of [1, 2]) {
+        const row = worksheet.getRow(rowNumber);
+        row.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D3764' } };
+        row.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      }
+      worksheet.views = [{ state: 'frozen', ySplit: 2 }];
+      await downloadWorkbook(workbook, 'tempSalarySheet.xlsx');
     },
 
     getData() {

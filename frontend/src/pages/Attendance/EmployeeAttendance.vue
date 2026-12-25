@@ -319,7 +319,6 @@
 </template>
 
 <script>
-import { saveAs } from 'file-saver';
 import Multiselect from 'vue-multiselect';
 import 'vue-multiselect/dist/vue-multiselect.css';
 import EasyDataTable from 'vue3-easy-data-table';
@@ -330,6 +329,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
 import { calculatePayroll, calculatePayableDays, isEsiCovered } from '../../utils/payroll';
 import { buildMusterRollData } from '../../utils/musterRoll';
+import { createWorkbook, downloadWorkbook } from '../../utils/spreadsheet';
 
 import VueDatePicker from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -667,7 +667,6 @@ export default {
     },
 
     async downloadSalarySheet() {
-      const XLSX = await import('xlsx');
       const employees = Array.isArray(this.clientEmp?.data) ? this.clientEmp.data : [];
       const byEmpNo = new Map(employees.map((employee) => [String(employee.emp_no || '').trim(), employee]));
       const byEmail = new Map(employees.map((employee) => [String(employee.email || '').trim().toLowerCase(), employee]));
@@ -730,29 +729,18 @@ export default {
         };
       });
 
-      const worksheet = XLSX.utils.json_to_sheet(tempItems);
-
-      // Create a new workbook
-      const workbook = XLSX.utils.book_new();
-
-      // Append the worksheet to the workbook
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
-
-      // Write the workbook to binary string
-      const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-
-      // Create a Blob from the buffer and save it as an Excel file
-      const blob = new Blob([excelBuffer], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-
-      // Use file-saver to download the file
-
-      saveAs(blob, `SalarySheet-${this.items[0].month_year}.xlsx`);
+      const workbook = await createWorkbook();
+      const worksheet = workbook.addWorksheet('Salary Sheet');
+      worksheet.columns = Object.keys(tempItems[0] || {}).map((key) => ({ header: key, key, width: 20 }));
+      worksheet.addRows(tempItems);
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      worksheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D3764' } };
+      worksheet.views = [{ state: 'frozen', ySplit: 1 }];
+      if (worksheet.columnCount) worksheet.autoFilter = { from: 'A1', to: `${worksheet.getColumn(worksheet.columnCount).letter}1` };
+      await downloadWorkbook(workbook, `SalarySheet-${this.items[0]?.month_year || this.monthYear}.xlsx`);
     },
 
     async downloadSalarySheet2() {
-      const XLSX = await import('xlsx');
       const employeeRows = Array.isArray(this.clientEmp?.data) ? this.clientEmp.data : [];
       const employeesByEmpNo = new Map(
         employeeRows
@@ -914,28 +902,12 @@ export default {
         ],
       ];
 
-      const worksheet = XLSX.utils.aoa_to_sheet(headers);
-
-      worksheet['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } }, // "Name"
-        { s: { r: 0, c: 1 }, e: { r: 0, c: 1 } }, // "Father Husband Name"
-        { s: { r: 0, c: 2 }, e: { r: 0, c: 2 } }, // "Designation"
-        { s: { r: 0, c: 3 }, e: { r: 0, c: 9 } }, // "Minimum Wage Rate"
-        { s: { r: 0, c: 10 }, e: { r: 0, c: 10 } }, // "Days In Month"
-        { s: { r: 0, c: 11 }, e: { r: 0, c: 11 } }, // "Total Attendance"
-        { s: { r: 0, c: 12 }, e: { r: 0, c: 12 } }, // "PF Basic"
-        { s: { r: 0, c: 13 }, e: { r: 0, c: 18 } }, // "Minimum Rates of Wages Payable"
-
-        { s: { r: 0, c: 19 }, e: { r: 0, c: 19 } }, // "OT Earnings"
-        { s: { r: 0, c: 20 }, e: { r: 0, c: 20 } }, // "Reimbursement"
-        { s: { r: 0, c: 21 }, e: { r: 0, c: 21 } }, // "Incentives"
-        { s: { r: 0, c: 22 }, e: { r: 0, c: 22 } }, // "Gross Salary"
-
-        { s: { r: 0, c: 23 }, e: { r: 0, c: 28 } }, // "Deductions"
-        { s: { r: 0, c: 29 }, e: { r: 0, c: 29 } }, // "Net Wages"
-        { s: { r: 0, c: 30 }, e: { r: 0, c: 30 } }, // "Date of Payment"
-        { s: { r: 0, c: 31 }, e: { r: 0, c: 31 } }, // "Sign"
-      ];
+      const workbook = await createWorkbook();
+      const worksheet = workbook.addWorksheet('Salary Sheet');
+      worksheet.addRows(headers);
+      worksheet.mergeCells(1, 4, 1, 10);
+      worksheet.mergeCells(1, 14, 1, 19);
+      worksheet.mergeCells(1, 24, 1, 29);
 
       const dataRows = tempItems.map((item) => [
         item.name,
@@ -972,15 +944,21 @@ export default {
         '',
       ]);
 
-      XLSX.utils.sheet_add_aoa(worksheet, dataRows, { origin: -1 });
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
-
-      const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-      const blob = new Blob([excelBuffer], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-      saveAs(blob, `SalarySheet-${this.items[0].month_year}.xlsx`);
+      worksheet.addRows(dataRows);
+      worksheet.columns = Array.from({ length: 32 }, (_, index) => ({
+        width: index === 31 ? 32 : index < 3 ? 22 : 16,
+      }));
+      for (const rowNumber of [1, 2]) {
+        const row = worksheet.getRow(rowNumber);
+        row.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D3764' } };
+        row.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      }
+      worksheet.getRow(1).height = 28;
+      worksheet.getRow(2).height = 42;
+      worksheet.views = [{ state: 'frozen', xSplit: 3, ySplit: 2 }];
+      worksheet.autoFilter = { from: 'A2', to: 'AF2' };
+      await downloadWorkbook(workbook, `SalarySheet-${this.items[0]?.month_year || this.monthYear}.xlsx`);
     },
     
     async downloadSalarySheet3() {
@@ -1129,11 +1107,7 @@ export default {
       }
 
       // Save file
-      const buffer = await workbook.xlsx.writeBuffer();
-      const blob = new Blob([buffer], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      });
-      saveAs(blob, `MusterRoll-${this.monthYear}.xlsx`);
+      await downloadWorkbook(workbook, `MusterRoll-${this.monthYear}.xlsx`);
     },
 
     async handleAddAttendance() {

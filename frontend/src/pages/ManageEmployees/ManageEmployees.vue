@@ -602,14 +602,13 @@
 </template>
 
 <script>
-import * as XLSX from 'xlsx'; // Import the XLSX library
-import { saveAs } from 'file-saver'; // Import the file-saver library
 import EasyDataTable from 'vue3-easy-data-table';
 import { toast } from 'vue3-toastify';
 import 'vue3-toastify/dist/index.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
+import { createWorkbook, downloadWorkbook } from '../../utils/spreadsheet';
 
 export default {
   name: 'ManageEmployees',
@@ -693,7 +692,7 @@ export default {
         .map((document) => document.label);
     },
 
-    downloadExcel() {
+    async downloadExcel() {
       let tempItems = [];
 
       for (let i = 0; i < this.originalItems.length; i++) {
@@ -729,17 +728,15 @@ export default {
         });
       }
 
-      const worksheet = XLSX.utils.json_to_sheet(tempItems);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
-      const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-
-      const blob = new Blob([excelBuffer], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-
+      const workbook = await createWorkbook();
+      const worksheet = workbook.addWorksheet('Employees');
+      worksheet.columns = Object.keys(tempItems[0] || {}).map((key) => ({ header: key, key, width: 20 }));
+      worksheet.addRows(tempItems);
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      worksheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D3764' } };
+      worksheet.views = [{ state: 'frozen', ySplit: 1 }];
       const filename = this.user.name.split(' ')[0] + '_AllEmployees.xlsx';
-      saveAs(blob, filename);
+      await downloadWorkbook(workbook, filename);
     },
 
     async toggleUserApproved(id) {

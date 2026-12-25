@@ -249,7 +249,7 @@
                 type="file"
                 class="form-control"
                 id="inputGroupFile04"
-                accept=".csv,.xlsx,.xls"
+                accept=".csv,.xlsx"
                 aria-describedby="inputGroupFileAddon04"
                 aria-label="Upload"
                 @change="handleFileUpload"
@@ -358,8 +358,6 @@
 </template>
 
 <script>
-import * as XLSX from 'xlsx';
-
 import VueDatePicker from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
 
@@ -371,6 +369,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
 import { months } from '../../months';
+import { createWorkbook, downloadWorkbook, readSpreadsheetFile } from '../../utils/spreadsheet';
 
 export default {
   name: 'UploadXl',
@@ -634,18 +633,27 @@ export default {
           Number(attendance.tdsOther) || 0,
         ];
       });
-      const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-      worksheet['!cols'] = [
+      const widths = [
         { wch: 18 }, { wch: 30 }, { wch: 26 }, { wch: 12 }, { wch: 20 },
         { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 14 },
         { wch: 18 }, { wch: 14 }, { wch: 18 },
         { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 14 },
       ];
-      worksheet['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' };
-
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Attendance');
-      XLSX.writeFile(workbook, `${selectedMonth}_attendance.xlsx`);
+      const workbook = await createWorkbook();
+      const worksheet = workbook.addWorksheet('Attendance');
+      worksheet.columns = headers.map((header, index) => ({
+        header,
+        key: `column${index + 1}`,
+        width: widths[index].wch,
+      }));
+      worksheet.addRows(rows);
+      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      worksheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D3764' } };
+      worksheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      worksheet.getRow(1).height = 34;
+      worksheet.views = [{ state: 'frozen', ySplit: 1 }];
+      worksheet.autoFilter = { from: 'A1', to: `${worksheet.getColumn(headers.length).letter}1` };
+      await downloadWorkbook(workbook, `${selectedMonth}_attendance.xlsx`);
     },
     handleFileUpload(event) {
       this.file = event.target.files[0];
@@ -784,14 +792,9 @@ export default {
       this.form.year = this.month_year.year;
 
 
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        // Read and parse Excel data
-        const data = new Uint8Array(event.target.result);
-        const workbook = XLSX.read(data, { type: "array", cellDates: true });
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+      try {
+        const jsonData = await readSpreadsheetFile(this.file);
+        if (!jsonData.length) throw new Error('The workbook has no attendance rows.');
 
 
         const readField = (row, keys) => {
@@ -895,10 +898,9 @@ export default {
         }
 
         await this.processAndUpload(jsonData, leaveRecords);
-      };
-
-      // Begin reading the file as an ArrayBuffer (triggers the onload callback)
-      reader.readAsArrayBuffer(this.file);
+      } catch (error) {
+        toast.error(error.message || 'Unable to read the attendance workbook.', { autoClose: 3500 });
+      }
     },
 
     async processAndUpload(jsonData, leaveRecords) {
