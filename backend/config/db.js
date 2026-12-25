@@ -2,21 +2,27 @@ const mongoose = require("mongoose");
 const logger = require("../config/logger.js");
 
 const connectToMongo = async () => {
-  try {
-    const connect = await mongoose.connect(process.env.MONGOURL);
-    console.log(
-      "Connected to Mongo Successfully!",
-      connect.connection.host,
-      connect.connection.name
-    );
-    logger.info(
-      `Connected to Mongo Successfully! Host: ${connect.connection.host}, DB Name:${connect.connection.name} `
-    );
-  } catch (err) {
-    console.log({ data: err, message: "Connected to Mongo Failed!" });
-    logger.error(`Connected to Mongo Failed!`);
-    process.exit(1);
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+
+  if (!process.env.MONGOURL) {
+    const error = new Error("MongoDB connection is not configured");
+    error.name = "MongoConfigurationError";
+    throw error;
   }
+
+  const state = globalThis.__digitalHrMongoConnection || {};
+  if (!state.promise) {
+    state.promise = mongoose.connect(process.env.MONGOURL, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 10000,
+    }).then((connection) => connection.connection).catch((error) => {
+      state.promise = null;
+      throw error;
+    });
+    globalThis.__digitalHrMongoConnection = state;
+  }
+
+  return state.promise;
 };
 
 module.exports = connectToMongo;

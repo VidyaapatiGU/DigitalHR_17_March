@@ -9,8 +9,6 @@ const envPath =
   process.env.DOTENV_CONFIG_PATH || path.resolve(__dirname, "../.env");
 require("dotenv").config({ path: envPath });
 
-connectToMongo();
-
 const app = express();
 app.use(bodyParser.json({ limit: "30mb" })); // Set the limit as needed
 app.use(express.json());
@@ -54,6 +52,23 @@ app.get("/api/v1/", (req, res) => {
   );
 });
 
+// Establish the MongoDB connection before database-backed routes run. This
+// supports Vercel's short-lived function instances and keeps a failed database
+// connection from terminating the whole process.
+app.use("/api/v1", async (req, res, next) => {
+  try {
+    await connectToMongo();
+    next();
+  } catch (error) {
+    logger.error(`MongoDB unavailable for ${req.method} ${req.path}: ${error.name || "ConnectionError"}`);
+    res.status(503).json({ message: "Database temporarily unavailable. Please try again." });
+  }
+});
+
+app.get("/api/v1/health", (req, res) => {
+  res.status(200).json({ status: "ok", database: "connected" });
+});
+
 //Routes
 app.use("/api/v1/user", require("./routes/user.js"));
 app.use("/api/v1/team", require("./routes/team.js"));
@@ -68,6 +83,10 @@ app.use("/api/v1/holiday", require("./routes/holidays.js"));
 app.use("/api/v1/settings", require("./routes/settings.js"));
 app.use("/api/v1/esic-report", require("./routes/esicReport.js"));
 
-app.listen(port, () => {
-  console.log(`App listening on port ${port}`);
-});
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`App listening on port ${port}`);
+  });
+}
+
+module.exports = app;
