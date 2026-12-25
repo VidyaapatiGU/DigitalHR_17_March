@@ -97,7 +97,7 @@ const updateRole = async (req, res) => {
       const oldRole = await Role.findOne({ _id: id });
       if (oldRole) {
         const result = await Role.findByIdAndUpdate(id, updatedRole, {
-          new: true,
+          returnDocument: "after",
         });
         logger.info(
           `${ip}: API /api/v1/role/update/:${id} | User: ${user.name} | responnded with Success `
@@ -144,7 +144,7 @@ const deleteRole = async (req, res) => {
       const oldRole = await Role.findOne({ _id: id });
       if (oldRole) {
         const result = await Role.findByIdAndUpdate(id, updatedRole, {
-          new: true,
+          returnDocument: "after",
         });
         logger.info(
           `${ip}: API /api/v1/role/delete/:${id} | User: ${user.name} | responnded with Success `

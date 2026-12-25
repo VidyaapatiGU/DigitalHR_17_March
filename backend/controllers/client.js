@@ -42,7 +42,7 @@ const reserveNextSequence = async (counterId, highestExistingSequence = 0) => {
   const reserved = await ClientSequence.findOneAndUpdate(
     { _id: counterId },
     { $inc: { sequence: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!reserved) throw new Error("Unable to reserve a client sequence");
   return reserved.sequence;
@@ -435,7 +435,7 @@ const updateCreatedClient = async (req, res) => {
         pin_code: data.pin_code,
       },
       {
-        new: true,
+        returnDocument: "after",
       }
     );
 
@@ -502,7 +502,7 @@ const AddClientDetails = async (req, res) => {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       }
     );
 
@@ -758,7 +758,7 @@ const updateClient = async (req, res) => {
           id,
           clientUpdates,
           {
-            new: true,
+            returnDocument: "after",
           }
         );
 
@@ -766,7 +766,7 @@ const updateClient = async (req, res) => {
           await User.findByIdAndUpdate(
             oldClient.user_id,
             { email: normalizedEmail },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
           );
         }
 
@@ -816,7 +816,7 @@ const updateClientNotificationAudience = async (req, res) => {
         notificationDepartment: req.body.notificationDepartment || null,
         notificationRole: req.body.notificationRole || null,
       },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!client) return res.status(404).json({ message: "Client not found" });
     return res.status(200).json({ data: omitPassword(client), message: "Notification audience saved" });
@@ -858,11 +858,11 @@ const deleteClient = async (req, res) => {
     const clientRes = await Client.findOneAndUpdate(
       { _id: client._id },
       updated,
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (client.user_id) {
-      await User.findByIdAndUpdate(client.user_id, { active: false }, { new: true });
+      await User.findByIdAndUpdate(client.user_id, { active: false }, { returnDocument: "after" });
     }
 
     const linkedOwnerIds = [client._id, client.user_id].filter(Boolean);
@@ -948,7 +948,7 @@ const AppDisClient = async (req, res) => {
             { _id: oldUser._id },
             updatedClient,
             {
-              new: true,
+              returnDocument: "after",
             }
           );
 
@@ -956,7 +956,7 @@ const AppDisClient = async (req, res) => {
             { _id: oldUser.user_id || id },
             updatedUser,
             {
-              new: true,
+              returnDocument: "after",
             }
           );
 
@@ -979,14 +979,14 @@ const AppDisClient = async (req, res) => {
             { _id: oldUser._id },
             updatedClient,
             {
-              new: true,
+              returnDocument: "after",
             }
           );
           const UserRes = await User.findOneAndUpdate(
             { _id: oldUser.user_id || id },
             updatedUser,
             {
-              new: true,
+              returnDocument: "after",
             }
           );
 
@@ -1047,7 +1047,7 @@ const changePass = async (req, res) => {
           password: securedPass,
         };
         const result = await Client.findByIdAndUpdate(id, updatedUser, {
-          new: true,
+          returnDocument: "after",
         });
         logger.info(
           `${ip}: API /api/v1/client/change/pass/:${id} | User: ${loggedin_user.name} | responnded with Success `
@@ -1125,7 +1125,7 @@ const updateDocument = async (req, res) => {
             [`${type}_proof`]: true,
             [`${type}_proof_url_id`]: data.document_url_id,
           },
-          { new: true }
+          { returnDocument: "after" }
         );
 
         const previousDocumentId = oldUser[`${type}_proof_url_id`];

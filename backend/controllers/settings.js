@@ -4,8 +4,7 @@ const Settings = require("../models/Settings.js");
 const Employee = require("../models/Employee");
 const Leaves = require("../models/Leaves");
 const Client = require("../models/Client");
-var axios = require("axios");
-var request = require("request");
+const axios = require("axios");
 
 let verificationId_global = "";
 
@@ -56,7 +55,7 @@ const addHolidayToFrom = async (req, res) => {
         id,
         updateHolidayToFromData,
         {
-          new: true,
+          returnDocument: "after",
         }
       );
       if (result) {
@@ -166,7 +165,7 @@ const updateHolidayToFrom = async (req, res) => {
           id,
           updatedHolidayPolicy,
           {
-            new: true,
+            returnDocument: "after",
           }
         );
         logger.info(
@@ -225,7 +224,7 @@ const updateWeeklyOff = async (req, res) => {
     const existingSetting = await Settings.findOne({ client_id: Clientid });
     if (existingSetting) {
       logger.info(`${ip}: Found existing settings for client_id ${Clientid}. Updating settings.`);
-      settingsResult = await Settings.findByIdAndUpdate(existingSetting._id, updatedData, { new: true });
+      settingsResult = await Settings.findByIdAndUpdate(existingSetting._id, updatedData, { returnDocument: "after" });
       if (!settingsResult) {
         logger.error(`${ip}: Error updating weekly off in settings for client_id ${Clientid}`);
         return res.status(500).json({ message: "Error updating weekly off in settings" });
@@ -294,25 +293,24 @@ const sendOtp = async (req, res) => {
   const customerId = process.env.MsgCustomerId;
   const AuthToken = process.env.AuthTokenMSG;
 
-  //console.log(countryCode, mobileNumber, customerId, AuthToken);
+  if (!customerId || !AuthToken) {
+    return res.status(503).json({ message: "OTP service is not configured." });
+  }
 
-  var options = {
-    method: "POST",
-    url:
-      "https://cpaas.messagecentral.com/verification/v3/send?countryCode=" +
-      countryCode +
-      "&customerId=" +
-      customerId +
-      "&flowType=SMS&mobileNumber=" +
-      mobileNumber,
-    headers: {
-      authToken: AuthToken,
-    },
-  };
-  request(options, function (error, response) {
-    if (error) throw new Error(error);
-    const resObject = JSON.parse(response.body);
-    if (resObject.responseCode == 200) {
+  try {
+    const response = await axios.post(
+      "https://cpaas.messagecentral.com/verification/v3/send",
+      null,
+      {
+        params: { countryCode, customerId, flowType: "SMS", mobileNumber },
+        headers: { authToken: AuthToken },
+        timeout: 15000,
+      }
+    );
+    const resObject = typeof response.data === "string"
+      ? JSON.parse(response.data)
+      : response.data;
+    if (Number(resObject?.responseCode) === 200 && resObject?.data?.verificationId) {
       return res.status(200).json({
         data: {
           responseCode: resObject.responseCode,
@@ -324,7 +322,11 @@ const sendOtp = async (req, res) => {
         message: "OTP Sent",
       });
     }
-  });
+    return res.status(502).json({ message: resObject?.message || "OTP could not be sent." });
+  } catch (error) {
+    logger.error(`OTP send failed: ${error.message}`);
+    return res.status(502).json({ message: "OTP could not be sent. Please try again." });
+  }
 };
 
 const validateOtp = async (req, res) => {
@@ -332,29 +334,23 @@ const validateOtp = async (req, res) => {
   const customerId = process.env.MsgCustomerId;
   const AuthToken = process.env.AuthTokenMSG;
 
-  //console.log(countryCode, mobileNumber, customerId, AuthToken, verificationId, code);
-  var options = {
-    method: "GET",
-    url:
-      "https://cpaas.messagecentral.com/verification/v3/validateOtp?countryCode=" +
-      countryCode +
-      "&mobileNumber=" +
-      mobileNumber +
-      "&verificationId=" +
-      verificationId +
-      "&customerId=" +
-      customerId +
-      "&code=" +
-      code,
-    headers: {
-      authToken: AuthToken,
-    },
-  };
+  if (!customerId || !AuthToken) {
+    return res.status(503).json({ message: "OTP service is not configured." });
+  }
 
-  request(options, function (error, response) {
-    if (error) throw new Error(error);
-    const resObject = JSON.parse(response.body);
-    if (resObject.responseCode == 200) {
+  try {
+    const response = await axios.get(
+      "https://cpaas.messagecentral.com/verification/v3/validateOtp",
+      {
+        params: { countryCode, mobileNumber, verificationId, customerId, code },
+        headers: { authToken: AuthToken },
+        timeout: 15000,
+      }
+    );
+    const resObject = typeof response.data === "string"
+      ? JSON.parse(response.data)
+      : response.data;
+    if (Number(resObject?.responseCode) === 200) {
       return res.status(200).json({
         data: {
           responseCode: resObject.data.responseCode,
@@ -368,7 +364,11 @@ const validateOtp = async (req, res) => {
         message: "OTP Validated",
       });
     }
-  });
+    return res.status(400).json({ message: resObject?.message || "OTP validation failed." });
+  } catch (error) {
+    logger.error(`OTP validation failed: ${error.message}`);
+    return res.status(502).json({ message: "OTP could not be validated. Please try again." });
+  }
 };
 
 //@desc Add Settings Salary Logic
@@ -395,7 +395,7 @@ const _addSalaryLogic = async (req, res) => {
         id,
         updateSalaryLogicData,
         {
-          new: true,
+          returnDocument: "after",
         }
       )
         .then((setting) => {
@@ -426,7 +426,7 @@ const _addSalaryLogic = async (req, res) => {
       };
       const id = oldClientSetting._id;
       const result = await Settings.findByIdAndUpdate(id, addSalaryLogicData, {
-        new: true,
+        returnDocument: "after",
       });
       if (!result) {
         logger.error(
@@ -500,7 +500,7 @@ const addSalaryLogic = async (req, res) => {
       const updatedSetting = await Settings.findByIdAndUpdate(
         oldSalaryLogic._id,
         updateSalaryLogicData,
-        { new: true }
+        { returnDocument: "after" }
       );
 
       if (updatedSetting) {
@@ -526,7 +526,7 @@ const addSalaryLogic = async (req, res) => {
       const updatedSetting = await Settings.findByIdAndUpdate(
         oldClientSetting._id,
         addSalaryLogicData,
-        { new: true }
+        { returnDocument: "after" }
       );
 
       if (updatedSetting) {
@@ -597,7 +597,7 @@ const addSalaryStructure = async (req, res) => {
       const updatedSetting = await Settings.findByIdAndUpdate(
         oldSalaryStructure._id,
         updateSalaryStructData,
-        { new: true }
+        { returnDocument: "after" }
       );
 
       if (updatedSetting) {
@@ -623,7 +623,7 @@ const addSalaryStructure = async (req, res) => {
       const updatedSetting = await Settings.findByIdAndUpdate(
         oldClientSetting._id,
         addSalaryStructData,
-        { new: true }
+        { returnDocument: "after" }
       );
 
       if (updatedSetting) {
@@ -828,7 +828,7 @@ const updateSalaryInspector = async (req, res) => {
       const result = await Settings.findByIdAndUpdate(
         existingSetting._id,
         updatedData,
-        { new: true }
+        { returnDocument: "after" }
       );
       
       logger.info(`${ip}: Updated salary inspector for client_id ${Clientid}`);
@@ -889,7 +889,7 @@ const updateMonthlySalaryDate = async (req, res) => {
       const result = await Settings.findByIdAndUpdate(
         existingSetting._id,
         { $set: updatedData },
-        { new: true }
+        { returnDocument: "after" }
       );
       
       logger.info(`${ip}: Updated monthly salary date for client_id ${Clientid}`);
@@ -941,7 +941,7 @@ const updateWorkingHours = async (req, res) => {
       const updated = await Settings.findByIdAndUpdate(
         setting._id,
         { $set: { workingHours: workingHours || {} } },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       );
       logger.info(`${ip}: API /api/v1/settings/working-hours | User: ${user.name} | updated working hours for client ${Clientid} -> ${JSON.stringify(updated.workingHours)}`);
       return res.status(200).json({ data: updated, message: 'Working hours updated' });
@@ -976,7 +976,7 @@ const updateMinimumWages = async (req, res) => {
       const result = await Settings.findByIdAndUpdate(
         existingSetting._id,
         updatedData,
-        { new: true }
+        { returnDocument: "after" }
       );
       
       logger.info(`${ip}: Updated minimum wages for client_id ${Clientid}`);
@@ -1064,7 +1064,7 @@ const updateRegistrationNumber = async (req, res) => {
       const result = await Settings.findByIdAndUpdate(
         existingSetting._id,
         { $set: updatedData },
-        { new: true }
+        { returnDocument: "after" }
       );
       
       logger.info(`${ip}: Updated registration number for client_id ${clientIdToUse}`);
@@ -1125,7 +1125,7 @@ const updateEmployeeHolidayAssignments = async (req, res) => {
     // Use findOneAndUpdate with upsert so we always update the single settings document for the client_id
     const filter = { client_id: clientIdToUse };
     const update = { $set: { employeeHolidayAssignments, client_id: clientIdToUse, active: true } };
-    const options = { new: true, upsert: true };
+    const options = { returnDocument: "after", upsert: true };
 
     const result = await Settings.findOneAndUpdate(filter, update, options);
 

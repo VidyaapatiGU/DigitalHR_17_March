@@ -563,7 +563,7 @@ const editAttendanceData = async (req, res) => {
           numberOfPL: data.numberOfPL,
           absentDaysPL: parseAbsentDaysToIsoDates(data.absentDaysPL, period.year, period.month).join(","),
         },
-        { new: true }
+        { returnDocument: "after" }
       );
 
       if (attendance) {

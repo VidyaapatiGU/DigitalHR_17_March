@@ -97,7 +97,7 @@ const updateTeam = async (req, res) => {
       const oldTeam = await Team.findOne({ _id: id });
       if (oldTeam) {
         const result = await Team.findByIdAndUpdate(id, updatedTeam, {
-          new: true,
+          returnDocument: "after",
         });
         logger.info(
           `${ip}: API /api/v1/team/update/:${id} | User: ${user.name} | responnded with Success `
@@ -144,7 +144,7 @@ const deleteTeam = async (req, res) => {
       const oldTeam = await Team.findOne({ _id: id });
       if (oldTeam) {
         const result = await Team.findByIdAndUpdate(id, updatedTeam, {
-          new: true,
+          returnDocument: "after",
         });
         logger.info(
           `${ip}: API /api/v1/team/delete/:${id} | User: ${user.name} | responnded with Success `

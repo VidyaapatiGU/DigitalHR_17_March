@@ -241,7 +241,7 @@ const DismissNotification = async (req, res) => {
         { _id: id, to_user: user._id, dismissed: false },
         { dismissed: true },
         {
-          new: true,
+          returnDocument: "after",
         }
       );
 

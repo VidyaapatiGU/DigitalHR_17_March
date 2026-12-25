@@ -102,7 +102,7 @@ const updateDepartment = async (req, res) => {
           id,
           updatedDepartment,
           {
-            new: true,
+            returnDocument: "after",
           }
         );
         logger.info(
@@ -153,7 +153,7 @@ const deleteDepartment = async (req, res) => {
           id,
           updatedDepartment,
           {
-            new: true,
+            returnDocument: "after",
           }
         );
         logger.info(

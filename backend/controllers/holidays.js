@@ -155,7 +155,7 @@ const deleteHoliday = async (req, res) => {
       const oldHoliday = await Holidays.findOne({ _id: id });
       if (oldHoliday) {
         const result = await Holidays.findByIdAndUpdate(id, updatedHoliday, {
-          new: true,
+          returnDocument: "after",
         });
         logger.info(
           `${ip}: API /api/v1/holiday/delete/:${id} | User: ${user.name} | responnded with Success `

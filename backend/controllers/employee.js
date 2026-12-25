@@ -504,7 +504,7 @@ const updateCreatedEmployee = async (req, res) => {
         department: data.department,
         weeklyOff: data.weeklyOff,
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     const newEmployee = await Employee.findOneAndUpdate(
@@ -526,7 +526,7 @@ const updateCreatedEmployee = async (req, res) => {
         weeklyOff: data.weeklyOff,
       },
       {
-        new: true,
+        returnDocument: "after",
       }
     );
 
@@ -592,7 +592,7 @@ const AddClientDetails = async (req, res) => {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       }
     );
 
@@ -913,7 +913,7 @@ const updateEmployee = async (req, res) => {
           { _id: id },
           updates,
           {
-            new: true,
+            returnDocument: "after",
           }
         );
 
@@ -996,7 +996,7 @@ const updateEmployeeWithEmpCode = async (req, res) => {
             leaves: data.leaves,
             updated_at: Date.now(),
           },
-          { new: true }
+          { returnDocument: "after" }
         );
 
         logger.info(
@@ -1111,7 +1111,7 @@ const AppDisEmployee = async (req, res) => {
             { _id: oldUser._id },
             updatedEmployee,
             {
-              new: true,
+              returnDocument: "after",
             }
           );
 
@@ -1119,7 +1119,7 @@ const AppDisEmployee = async (req, res) => {
             await User.findOneAndUpdate(
               { _id: oldUser.user_id },
               updatedUser,
-              { new: true }
+              { returnDocument: "after" }
             );
           }
 
@@ -1142,14 +1142,14 @@ const AppDisEmployee = async (req, res) => {
             { _id: oldUser._id },
             updatedEmployee,
             {
-              new: true,
+              returnDocument: "after",
             }
           );
           if (oldUser.user_id && String(oldUser.user_id) !== String(oldUser.client_user_id)) {
             await User.findOneAndUpdate(
               { _id: oldUser.user_id },
               updatedUser,
-              { new: true }
+              { returnDocument: "after" }
             );
           }
 
@@ -1210,7 +1210,7 @@ const changePass = async (req, res) => {
           password: securedPass,
         };
         const result = await Employee.findByIdAndUpdate(id, updatedUser, {
-          new: true,
+          returnDocument: "after",
         });
         logger.info(
           `${ip}: API /api/v1/employee/change/pass/:${id} | User: ${loggedin_user.name} | responnded with Success `
@@ -1275,7 +1275,7 @@ const updateDocument = async (req, res) => {
               adhar_proof_url_id: data.document_url_id,
             },
             {
-              new: true,
+              returnDocument: "after",
             }
           );
           client = res;
@@ -1290,7 +1290,7 @@ const updateDocument = async (req, res) => {
               asci_proof_url_id: data.document_url_id,
             },
             {
-              new: true,
+              returnDocument: "after",
             }
           );
           client = res;
@@ -1305,7 +1305,7 @@ const updateDocument = async (req, res) => {
               bank_proof_url_id: data.document_url_id,
             },
             {
-              new: true,
+              returnDocument: "after",
             }
           );
           client = res;

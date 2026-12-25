@@ -548,7 +548,7 @@ const updateUser = async (req, res) => {
       let oldUser = await User.findOne({ _id: id });
       if (oldUser) {
         const result = await User.findByIdAndUpdate(id, updatedUser, {
-          new: true,
+          returnDocument: "after",
         })
           .populate("department")
           .populate("roleType")
@@ -916,7 +916,7 @@ const AppDisUser = async (req, res) => {
             approved: false,
           };
           const result = await User.findByIdAndUpdate(id, updatedUser, {
-            new: true,
+            returnDocument: "after",
           })
             .populate("department")
             .populate("roleType")
@@ -934,7 +934,7 @@ const AppDisUser = async (req, res) => {
             approved: true,
           };
           const result = await User.findByIdAndUpdate(id, updatedUser, {
-            new: true,
+            returnDocument: "after",
           });
 
           logger.info(
@@ -994,7 +994,7 @@ const changePass = async (req, res) => {
           password: securedPass,
         };
         const result = await User.findByIdAndUpdate(id, updatedUser, {
-          new: true,
+          returnDocument: "after",
         })
           .populate("department")
           .populate("roleType")
