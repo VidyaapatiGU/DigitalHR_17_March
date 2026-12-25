@@ -109,6 +109,32 @@
             <label for="present" class="form-label source-400">Present</label>
             <input type="number" class="form-control" id="present" v-model="formAdd.present" />
           </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label for="add-other-allowance" class="form-label source-400">Other Allowance (₹)</label>
+              <input id="add-other-allowance" type="number" min="0" step="0.01" class="form-control" v-model.number="formAdd.otherAllowance" />
+            </div>
+            <div class="col-6">
+              <label for="add-ot-earnings" class="form-label source-400">Overtime (₹)</label>
+              <input id="add-ot-earnings" type="number" min="0" step="0.01" class="form-control" v-model.number="formAdd.otEarnings" />
+            </div>
+            <div class="col-6">
+              <label for="add-incentives" class="form-label source-400">Incentives (₹)</label>
+              <input id="add-incentives" type="number" min="0" step="0.01" class="form-control" v-model.number="formAdd.incentives" />
+            </div>
+            <div class="col-6">
+              <label for="add-reimbursement" class="form-label source-400">Reimbursement (₹)</label>
+              <input id="add-reimbursement" type="number" min="0" step="0.01" class="form-control" v-model.number="formAdd.reimbursement" />
+            </div>
+            <div class="col-6">
+              <label for="add-advances" class="form-label source-400">Advances (₹)</label>
+              <input id="add-advances" type="number" min="0" step="0.01" class="form-control" v-model.number="formAdd.advances" />
+            </div>
+            <div class="col-6">
+              <label for="add-tds-other" class="form-label source-400">Other Deductions (₹)</label>
+              <input id="add-tds-other" type="number" min="0" step="0.01" class="form-control" v-model.number="formAdd.tdsOther" />
+            </div>
+          </div>
           <div class="mb-3">
             <label for="remark" class="form-label source-400">Remark</label>
             <input type="text" class="form-control" id="remark" v-model="formAdd.remark" />
@@ -301,6 +327,30 @@
                 <label class="form-label fw-bold">LOP Dates (DD/MM/YYYY)</label>
                 <input type="text" class="form-control" placeholder="DD/MM/YYYY, DD/MM/YYYY" v-model="updateEmployee.absentDaysLOP" />
               </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Other Allowance (₹)</label>
+                <input type="number" min="0" step="0.01" class="form-control" v-model.number="updateEmployee.otherAllowance" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Overtime Earnings (₹)</label>
+                <input type="number" min="0" step="0.01" class="form-control" v-model.number="updateEmployee.otEarnings" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Incentives (₹)</label>
+                <input type="number" min="0" step="0.01" class="form-control" v-model.number="updateEmployee.incentives" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Reimbursement (₹)</label>
+                <input type="number" min="0" step="0.01" class="form-control" v-model.number="updateEmployee.reimbursement" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Advances (₹)</label>
+                <input type="number" min="0" step="0.01" class="form-control" v-model.number="updateEmployee.advances" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Other Deductions (₹)</label>
+                <input type="number" min="0" step="0.01" class="form-control" v-model.number="updateEmployee.tdsOther" />
+              </div>
               <div class="col-12">
                 <label class="form-label fw-bold">Remark</label>
                 <input type="text" class="form-control" v-model="updateEmployee.remark" />
@@ -328,7 +378,8 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
 import { calculatePayroll, calculatePayableDays, isEsiCovered } from '../../utils/payroll';
-import { buildMusterRollData } from '../../utils/musterRoll';
+import { buildMusterRollData, getScheduledDaysForEmployee } from '../../utils/musterRoll';
+import { buildSalarySheetWorkbook } from '../../utils/salarySheet';
 import { createWorkbook, downloadWorkbook } from '../../utils/spreadsheet';
 
 import VueDatePicker from '@vuepic/vue-datepicker';
@@ -401,6 +452,12 @@ export default {
         year: '',
         remark: '',
         gross: '',
+        otherAllowance: 0,
+        otEarnings: 0,
+        incentives: 0,
+        reimbursement: 0,
+        advances: 0,
+        tdsOther: 0,
       },
       months: [],
       month: '',
@@ -511,6 +568,17 @@ export default {
       const match = dateText.match(/^(\d{4})-(\d{1,2})/);
       if (!match) return { year: 0, month: 0 };
       return { year: Number(match[1]), month: Number(match[2]) };
+    },
+
+    scheduledWorkingDays(employee, period = this.monthYear) {
+      const { year, month } = this.getAttendancePeriod(period);
+      if (!year || month < 1 || month > 12) return 0;
+      return getScheduledDaysForEmployee({
+        employee,
+        year,
+        month,
+        employeeHolidayAssignments: this.employeeHolidayAssignments,
+      }).length;
     },
 
     parseAbsentDateList(value, period = this.getAttendancePeriod()) {
@@ -805,11 +873,15 @@ export default {
           name: item.name,
           fatherHusband_name: empItem.fatherHusband_name,
           designation: empItem.designation,
+          uan_no: empItem.uan_no || '',
+          pf_no: empItem.pf_no || '',
+          esic_no: empItem.esic_no || empItem.ip_number || '',
           minimum_basic: payroll.minimumBasic,
           minimum_hra: payroll.minimumHra,
           minimum_DA: payroll.minimumDA,
           minimum_conveyance: payroll.minimumConveyance,
           minimum_FoodAllow: payroll.minimumFoodAllow,
+          minimum_otherAllowance: Number(item.otherAllowance) || 0,
           minimum_gross: gross,
           daysInMonth: days,
           attendance: payroll.payableDays,
@@ -825,6 +897,7 @@ export default {
           reimbursement: payroll.reimbursement,
           grossSalary: payroll.grossSalary,
           esi: payroll.esi,
+          employerEsi: payroll.employerEsi,
           pf: payroll.pf,
           lwf: payroll.lwf,
           advances: payroll.advances,
@@ -834,130 +907,7 @@ export default {
         });
       }
 
-      const headers = [
-        [
-          '',
-          '',
-          '',
-          'Minimum Wage Rate',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          'Minimum Rates of Wages Payable',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          'Deductions',
-          '',
-          '',
-          '',
-          '',
-          '',
-        ],
-        [
-          'Name',
-          'Father/ Husband Name',
-          'Designation',
-          'Basic',
-          'DA',
-          'HRA',
-          'Food Allowance',
-          'Conveyance',
-          'Other Allow',
-          'Gross',
-          'Days In Month',
-          'Total Attendance',
-          'PF Basic',
-          'Basic',
-          'DA',
-          'HRA',
-          'Food Allowance',
-          'Conveyance',
-          'Other Allow',
-          'OT Earning',
-          'Reimbursement',
-          'Incentives',
-          'Gross Salary',
-          'ESI',
-          'PF',
-          'LWF',
-          'Advances',
-          'TDS/Other',
-          'Total Deduction',
-          'Net Wages Paid',
-          'Date of Payment',
-          'Signature or thumb impression of employee',
-        ],
-      ];
-
-      const workbook = await createWorkbook();
-      const worksheet = workbook.addWorksheet('Salary Sheet');
-      worksheet.addRows(headers);
-      worksheet.mergeCells(1, 4, 1, 10);
-      worksheet.mergeCells(1, 14, 1, 19);
-      worksheet.mergeCells(1, 24, 1, 29);
-
-      const dataRows = tempItems.map((item) => [
-        item.name,
-        item.fatherHusband_name,
-        item.designation,
-        item.minimum_basic,
-        item.minimum_DA,
-        item.minimum_hra,
-        item.minimum_FoodAllow,
-        item.minimum_conveyance,
-        '0',
-        item.minimum_gross,
-        item.daysInMonth,
-        item.attendance,
-        item.PF_basic,
-        item.payableBasic,
-        item.payableDA,
-        item.payableHra,
-        item.payableFoodAllow,
-        item.payableConveyance,
-        item.payableOtherAllowance,
-        item.otEarnings,
-        item.reimbursement,
-        item.incentives,
-        item.grossSalary,
-        item.esi,
-        item.pf,
-        item.lwf,
-        item.advances,
-        item.tdsOther,
-        item.totalDeduction,
-        item.netWages,
-        '',
-        '',
-      ]);
-
-      worksheet.addRows(dataRows);
-      worksheet.columns = Array.from({ length: 32 }, (_, index) => ({
-        width: index === 31 ? 32 : index < 3 ? 22 : 16,
-      }));
-      for (const rowNumber of [1, 2]) {
-        const row = worksheet.getRow(rowNumber);
-        row.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-        row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D3764' } };
-        row.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-      }
-      worksheet.getRow(1).height = 28;
-      worksheet.getRow(2).height = 42;
-      worksheet.views = [{ state: 'frozen', xSplit: 3, ySplit: 2 }];
-      worksheet.autoFilter = { from: 'A2', to: 'AF2' };
+      const workbook = await buildSalarySheetWorkbook(tempItems);
       await downloadWorkbook(workbook, `SalarySheet-${this.items[0]?.month_year || this.monthYear}.xlsx`);
     },
     
@@ -986,6 +936,7 @@ export default {
         month: parsedMonth + 1,
         daysInMonth: totalDaysInMonth,
         weeklyOffDays: configuredWeeklyOff,
+        employeeHolidayAssignments: this.employeeHolidayAssignments,
       });
       const unmatchedAttendance = musterRoll.rows.find((row) => !row.employee);
       if (unmatchedAttendance) {
@@ -995,7 +946,23 @@ export default {
         );
         return;
       }
-      const rows = musterRoll.rows.map(({ attendance, employee, dailyAttendance, totalPresent }, index) => [
+      const inconsistentAttendance = musterRoll.rows.find((row) => row.validationErrors.length);
+      if (inconsistentAttendance) {
+        const details = inconsistentAttendance.validationErrors.join('; ');
+        toast.error(
+          `Muster roll was not downloaded because ${inconsistentAttendance.attendance.name || 'an employee'} has inconsistent attendance: ${details}.`,
+          { autoClose: 5000 }
+        );
+        return;
+      }
+      const rows = musterRoll.rows.map(({
+        attendance,
+        employee,
+        dailyAttendance,
+        totalPresent,
+        totalWeeklyOff,
+        totalAbsent,
+      }, index) => [
         index + 1,
         attendance.name || '',
         employee?.fatherHusband_name || 'Not recorded',
@@ -1003,12 +970,16 @@ export default {
         employee?.designation || 'Not recorded',
         ...dailyAttendance,
         totalPresent,
+        totalWeeklyOff,
+        totalAbsent,
         attendance.remark || '',
       ]);
       const dailyTotalRow = (label, status) => [
         '', label, '', '', '',
         ...musterRoll.dailyCounts.map((day) => day[status]),
-        musterRoll.statusTotals[status],
+        status === 'P' ? musterRoll.statusTotals.P : 0,
+        status === 'W/O' ? musterRoll.statusTotals['W/O'] : 0,
+        status === 'A' ? musterRoll.statusTotals.A : 0,
         '',
       ];
 
@@ -1016,7 +987,7 @@ export default {
       const headers = [
         'Sr.No.', 'Name of workman', 'Fathers name', 'Gender', 'Nature of work',
         ...Array.from({ length: totalDaysInMonth }, (_, i) => (i + 1).toString()),
-        'Total', 'Remark'
+        'Present Total', 'W/O Total', 'Absent Total', 'Remark'
       ];
 
       // Create workbook and worksheet
@@ -1025,7 +996,7 @@ export default {
       const worksheet = workbook.addWorksheet('Muster Roll');
 
       // Calculate total columns for centering
-      const totalCols = 7 + totalDaysInMonth;
+      const totalCols = 9 + totalDaysInMonth;
 
       // Add single title row with both headings combined
       worksheet.addRow([]);
@@ -1037,7 +1008,7 @@ export default {
       worksheet.getRow(2).font = { bold: true, size: 14 };
 
       worksheet.addRow([]);
-      worksheet.addRow([`Name of Establishment: ${this.clientRecord?.name || this.user?.name || '—'}`]);
+      worksheet.addRow([`Name of Establishment: ${this.clientRecord?.establishment_name || this.clientRecord?.name || this.user?.name || '—'}`]);
       worksheet.addRow([]);
       worksheet.addRow([`Month: ${monthStart.toLocaleString('en-US', { month: 'long', year: 'numeric' })}`]);
       worksheet.addRow([]);
@@ -1080,7 +1051,9 @@ export default {
         { width: 7 }, // Sex
         { width: 18 }, // Nature of work
         ...Array(totalDaysInMonth).fill({ width: 8 }), // Increased width for date columns
-        { width: 10 }, // Total present
+        { width: 12 }, // Total present
+        { width: 10 }, // Weekly off total
+        { width: 10 }, // Absent total
         { width: 12 } // Remark
       ];
 
@@ -1114,10 +1087,11 @@ export default {
       this.formAdd.name = this.selectedEmployee.name;
       this.formAdd.emp_id = this.selectedEmployee._id;
       this.formAdd.email = this.selectedEmployee.email;
-      this.formAdd.month_year = this.month_year;
-      this.formAdd.totalWorkingDays = this.items[0].totalWorkingDays;
-      this.formAdd.month = this.items[0].month;
-      this.formAdd.year = this.items[0].year;
+      const { year, month } = this.getAttendancePeriod(this.monthYear);
+      this.formAdd.month_year = `${year}-${String(month).padStart(2, '0')}-01`;
+      this.formAdd.totalWorkingDays = this.scheduledWorkingDays(this.selectedEmployee);
+      this.formAdd.month = this.months[month - 1]?.name || '';
+      this.formAdd.year = String(year);
       this.formAdd.gross = this.selectedEmployee.gross;
 
 
@@ -1204,6 +1178,12 @@ export default {
         absentDaysPL: pl.dates,
         numberOfSL: sl.count,
         absentDaysSL: sl.dates,
+        otherAllowance: Number(this.updateEmployee.otherAllowance) || 0,
+        otEarnings: Number(this.updateEmployee.otEarnings) || 0,
+        incentives: Number(this.updateEmployee.incentives) || 0,
+        reimbursement: Number(this.updateEmployee.reimbursement) || 0,
+        advances: Number(this.updateEmployee.advances) || 0,
+        tdsOther: Number(this.updateEmployee.tdsOther) || 0,
         remark: this.updateEmployee.remark,
       };
 
@@ -1232,6 +1212,12 @@ export default {
             this.originalItems[i].numberOfPL = this.form.numberOfPL;
             this.originalItems[i].absentDaysPL = this.formatAbsentDates(this.form.absentDaysPL, attendancePeriod);
             this.originalItems[i].absentDaysLOP = this.formatAbsentDates(this.form.absentDaysLOP, attendancePeriod);
+            this.originalItems[i].otherAllowance = this.form.otherAllowance;
+            this.originalItems[i].otEarnings = this.form.otEarnings;
+            this.originalItems[i].incentives = this.form.incentives;
+            this.originalItems[i].reimbursement = this.form.reimbursement;
+            this.originalItems[i].advances = this.form.advances;
+            this.originalItems[i].tdsOther = this.form.tdsOther;
           }
         }
 

@@ -47,6 +47,10 @@ const ClientSchema = new Schema({
     type: String,
     required: true,
   },
+  establishment_name: {
+    type: String,
+    trim: true,
+  },
   email: {
     type: String,
   },

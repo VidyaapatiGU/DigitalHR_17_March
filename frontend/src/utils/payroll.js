@@ -27,25 +27,12 @@ export const calculatePayableDays = ({
   const days = Math.max(0, toNumber(periodDays));
   if (days === 0) return 0;
 
-  const hasExplicitLop =
-    numberOfLOP != null &&
-    String(numberOfLOP).trim() !== '' &&
-    Number.isFinite(Number(numberOfLOP));
-  if (hasExplicitLop) return days - clamp(numberOfLOP, 0, days);
-
   const presentInput = present;
   const hasPresentValue =
     presentInput != null &&
     String(presentInput).trim() !== '' &&
     Number.isFinite(Number(presentInput));
   const lopDays = clamp(numberOfLOP, 0, days);
-
-  if (!hasPresentValue) return Math.max(0, days - lopDays);
-
-  const presentDays = clamp(presentInput, 0, days);
-  const absentDays = Math.max(0, days - presentDays);
-  const unpaidAbsentDays = Math.min(absentDays, lopDays);
-  const availablePaidAbsences = Math.max(0, absentDays - unpaidAbsentDays);
   const paidLeaveDays = [
     ['cl', numberOfCL],
     ['sl', numberOfSL],
@@ -54,10 +41,24 @@ export const calculatePayableDays = ({
     const taken = Math.max(0, toNumber(rawTaken));
     const balance = toNumber(leaveBalances?.[type]?.balance);
     const eligible = Math.max(0, Math.min(taken, taken + balance));
-    return total + eligible;
-  }, 0);
+    return {
+      taken: total.taken + taken,
+      eligible: total.eligible + eligible,
+    };
+  }, { taken: 0, eligible: 0 });
+  const unpaidPaidLeaveDays = Math.max(0, paidLeaveDays.taken - paidLeaveDays.eligible);
 
-  return Math.min(days, presentDays + Math.min(paidLeaveDays, availablePaidAbsences));
+  if (hasPresentValue) {
+    const presentDays = clamp(presentInput, 0, days);
+    const absentDays = Math.max(0, days - presentDays);
+    const payableLeaveDays = Math.min(paidLeaveDays.eligible, absentDays);
+    return Math.min(days, presentDays + payableLeaveDays);
+  }
+
+  // When the workbook omits `present`, the period total is the only reliable
+  // attendance value. LOP and paid leave beyond the employee's available
+  // balance are unpaid days within that total.
+  return Math.max(0, days - lopDays - unpaidPaidLeaveDays);
 };
 
 export const PF_WAGE_CEILING = 25000;

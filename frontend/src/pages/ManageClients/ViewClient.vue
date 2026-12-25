@@ -84,6 +84,15 @@
                   id="name"
                   placeholder="Enter Name"
                 />
+                <label for="establishment_name" class="source-500 mt-2">Establishment Name</label>
+                <input
+                  disabled
+                  v-model="form.establishment_name"
+                  type="text"
+                  class="form-control border"
+                  id="establishment_name"
+                  placeholder="Same as client name"
+                />
                 <label for="email" class="source-500 mt-2">Email Address</label>
                 <input
                   disabled
@@ -374,6 +383,7 @@ export default {
         user_id: '',
         _id: '',
         name: '',
+        establishment_name: '',
         username: '',
         clientCode: '',
         esic_enable: '',
@@ -427,6 +437,7 @@ export default {
       this.form = {
         _id: clientData._id,
         name: clientData.name,
+        establishment_name: clientData.establishment_name || clientData.name,
         username: clientData.username,
         clientCode: clientData.client_code,
         pf_enable: clientData.pf_enable,

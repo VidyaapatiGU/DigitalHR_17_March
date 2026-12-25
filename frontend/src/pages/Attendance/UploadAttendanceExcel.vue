@@ -370,6 +370,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import axiosClient from '../../axiosClient';
 import { months } from '../../months';
 import { createWorkbook, downloadWorkbook, readSpreadsheetFile } from '../../utils/spreadsheet';
+import { getScheduledDaysForEmployee } from '../../utils/musterRoll';
 
 export default {
   name: 'UploadXl',
@@ -493,6 +494,8 @@ export default {
       let savedAttendance = [];
       let scheduledDays = [];
       let totalWorkingDays = 0;
+      let configuredWeeklyOff = ['Sunday'];
+      let employeeHolidayAssignments = [];
       try {
         const attendanceResponse = await axiosClient.get(
           `/api/v1/attendance/get/${encodeURIComponent(this.user._id)}/${monthYear}`
@@ -507,32 +510,26 @@ export default {
             savedAttendanceByCode.set(String(record.emp_no || '').trim(), record);
           });
 
-        const weeklyOffFrequencies = new Map();
-        employees.forEach((employee) => {
-          const weeklyOff = Array.isArray(employee.weeklyOff) && employee.weeklyOff.length
-            ? employee.weeklyOff
-            : ['Sunday'];
-          const schedule = [...new Set(weeklyOff.map((day) => String(day).trim()))].sort();
-          const scheduleKey = schedule.join('|');
-          weeklyOffFrequencies.set(scheduleKey, (weeklyOffFrequencies.get(scheduleKey) || 0) + 1);
+        try {
+          const [weeklyOffResponse, holidayResponse] = await Promise.all([
+            axiosClient.get(`/api/v1/settings/weekly_off/${this.user._id}`),
+            axiosClient.get(`/api/v1/settings/holiday/to_from/${this.user._id}`),
+          ]);
+          if (Array.isArray(weeklyOffResponse.data?.weeklyOff) && weeklyOffResponse.data.weeklyOff.length) {
+            configuredWeeklyOff = weeklyOffResponse.data.weeklyOff;
+          }
+          employeeHolidayAssignments = holidayResponse.data?.data?.[0]?.employeeHolidayAssignments || [];
+        } catch {
+          // Employee records still provide their weekly-off schedule when settings are unavailable.
+        }
+        const getScheduledDays = (employee) => getScheduledDaysForEmployee({
+          employee,
+          year: selectedYear,
+          month: selectedMonthIndex + 1,
+          weeklyOffDays: configuredWeeklyOff,
+          employeeHolidayAssignments,
         });
-        const commonWeeklyOff = [...weeklyOffFrequencies.entries()]
-          .sort((a, b) => b[1] - a[1])[0]?.[0]
-          ?.split('|') || ['Sunday'];
-        const dayIndexes = {
-          Sunday: 0,
-          Monday: 1,
-          Tuesday: 2,
-          Wednesday: 3,
-          Thursday: 4,
-          Friday: 5,
-          Saturday: 6,
-        };
-        const daysInMonth = new Date(selectedYear, selectedMonthIndex + 1, 0).getDate();
-        scheduledDays = Array.from({ length: daysInMonth }, (_, index) => index + 1)
-          .filter((day) => !commonWeeklyOff.some((dayName) =>
-            dayIndexes[dayName] === new Date(selectedYear, selectedMonthIndex, day).getDay()
-          ));
+        scheduledDays = getScheduledDays(employees[0]);
         const savedWorkingDayValues = savedAttendance
           .map((record) => Number(record.totalWorkingDays))
           .filter((value) => Number.isFinite(value) && value > 0);
@@ -557,6 +554,7 @@ export default {
         'email',
         'name',
         'present',
+        'totalWorkingDays',
         'remark',
         'numberOfCL',
         'CL Dates (DD/MM/YYYY)',
@@ -579,8 +577,8 @@ export default {
           return `${day}/${month}/${year}`;
         })
         .join(', ');
-      const sampleAttendance = () => {
-        const availableDays = scheduledDays.slice();
+      const sampleAttendance = (availableWorkingDays) => {
+        const availableDays = availableWorkingDays.slice();
         const absenceCount = Math.floor(Math.random() * Math.min(4, availableDays.length + 1));
         const absentDays = { CL: [], SL: [], PL: [], LOP: [] };
         const types = Object.keys(absentDays);
@@ -596,7 +594,7 @@ export default {
 
         Object.values(absentDays).forEach((days) => days.sort((a, b) => a - b));
         return {
-          present: totalWorkingDays - absenceCount,
+          present: availableWorkingDays.length - absenceCount,
           remark: 'Sample data',
           numberOfCL: absentDays.CL.length,
           absentDaysCL: absentDays.CL.map(formatDay).join(', '),
@@ -610,12 +608,19 @@ export default {
       };
       const rows = employees.map((employee) => {
         const saved = savedAttendanceByCode.get(String(employee.emp_no || '').trim());
-        const attendance = saved || sampleAttendance();
+        const employeeScheduledDays = getScheduledDays(employee);
+        const savedWorkingDays = saved?.totalWorkingDays;
+        const employeeWorkingDays = savedWorkingDays != null && String(savedWorkingDays).trim() !== '' &&
+          Number.isFinite(Number(savedWorkingDays))
+          ? Number(savedWorkingDays)
+          : employeeScheduledDays.length;
+        const attendance = saved || sampleAttendance(employeeScheduledDays);
         return [
           String(employee.emp_no || ''),
           employee.email || '',
           employee.name || '',
           attendance.present ?? '',
+          employeeWorkingDays,
           attendance.remark ?? '',
           attendance.numberOfCL ?? '',
           formatWorkbookDates(attendance.absentDaysCL),
@@ -634,7 +639,7 @@ export default {
         ];
       });
       const widths = [
-        { wch: 18 }, { wch: 30 }, { wch: 26 }, { wch: 12 }, { wch: 20 },
+        { wch: 18 }, { wch: 30 }, { wch: 26 }, { wch: 12 }, { wch: 18 }, { wch: 20 },
         { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 14 },
         { wch: 18 }, { wch: 14 }, { wch: 18 },
         { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 14 },
@@ -947,6 +952,12 @@ export default {
             name: pickValue(row, ["name", "Name"]),
             email: pickValue(row, ["email", "Email"]),
             present: this.presentValue(row),
+            totalWorkingDays: (() => {
+              const rowTotalDays = pickValue(row, ["totalWorkingDays", "Total Working Days"]);
+              return rowTotalDays === undefined || rowTotalDays === null || String(rowTotalDays).trim() === ""
+                ? Number(this.form.totalWorkingDays) || 0
+                : getMoney(row, ["totalWorkingDays", "Total Working Days"]);
+            })(),
             numberOfLOP: getCount(row, ["numberOfLOP", "NumberOfLOP", "NoOfLOP"], absentDaysLOP),
             absentDaysLOP,
             numberOfCL: getCount(row, ["numberOfCL", "NumberOfCL", "NoOfCL"], absentDaysCL),

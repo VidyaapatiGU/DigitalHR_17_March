@@ -38,6 +38,7 @@ router.post(
       min: 5,
     }),
     body("name", "Enter a Valid Name!").notEmpty(),
+    body("establishment_name").optional({ checkFalsy: true }).isString(),
     body("email").optional(),
     body("whatsapp_no").optional(),
     body("city").optional(),
@@ -156,6 +157,7 @@ router.put(
   "/update/:id",
   [
     body("name", "Enter a valid name"),
+    body("establishment_name").optional({ checkFalsy: true }).isString(),
     body("username"),
     body("pf_enable"),
     body("esic_enable"),

@@ -76,6 +76,12 @@ router.post(
   [body("year", "Enter a valid year").notEmpty()],
   [body("gross", "Enter a valid gross").notEmpty()],
   [body("remark")],
+  [body("otherAllowance").optional()],
+  [body("otEarnings").optional()],
+  [body("incentives").optional()],
+  [body("reimbursement").optional()],
+  [body("advances").optional()],
+  [body("tdsOther").optional()],
 
   addSingleAttendance
 );

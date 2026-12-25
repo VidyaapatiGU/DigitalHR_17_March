@@ -297,7 +297,15 @@ const addAttendance = async (req, res) => {
           name: employeeData[i].name,
           emp_no: employeeData[i].emp_code,
           present: employeeData[i].present,
-          totalWorkingDays: data.totalWorkingDays,
+          totalWorkingDays: (() => {
+            const rowValue = employeeData[i].totalWorkingDays;
+            const rowNumber = Number(rowValue);
+            const periodNumber = Number(data.totalWorkingDays);
+            return rowValue !== undefined && rowValue !== null && String(rowValue).trim() !== "" &&
+              Number.isFinite(rowNumber) && rowNumber >= 0
+              ? rowNumber
+              : Number.isFinite(periodNumber) && periodNumber >= 0 ? periodNumber : 0;
+          })(),
           otherAllowance: Number(employeeData[i].otherAllowance) || 0,
           otEarnings: Number(employeeData[i].otEarnings ?? employeeData[i].overtime) || 0,
           incentives: Number(employeeData[i].incentives) || 0,
@@ -387,6 +395,12 @@ const addSingleAttendance = async (req, res) => {
         month: data.month,
         year: data.year,
         gross: data.gross,
+        otherAllowance: Number(data.otherAllowance) || 0,
+        otEarnings: Number(data.otEarnings) || 0,
+        incentives: Number(data.incentives) || 0,
+        reimbursement: Number(data.reimbursement) || 0,
+        advances: Number(data.advances) || 0,
+        tdsOther: Number(data.tdsOther) || 0,
         reasonCode: data.reasonCode,
         lastWorkingDay: data.lastWorkingDay,
         remark: data.remark || "NA",

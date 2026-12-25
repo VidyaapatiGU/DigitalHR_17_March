@@ -144,7 +144,7 @@
                 Form IX (Rule 29 (2))
               </div>
               <div class="py-1 border-bottom border-dark text-center source-700 font18">
-                Name of the Establishment - {{ client.name }}
+                Name of the Establishment - {{ client.establishment_name || client.name }}
               </div>
               <div
                 class="py-1 border-bottom border-dark text-center source-700 font18"

@@ -150,6 +150,7 @@ const createClient = async (req, res) => {
       username: identity.username,
       password: securedPass,
       name: data.name,
+      establishment_name: String(data.establishment_name || "").trim() || data.name,
       email: data.email,
       whatsapp_no: data.whatsapp_no,
       city: data.city,
@@ -247,6 +248,7 @@ const uploadClient = async (req, res) => {
         username: identity.username,
         password: securedPass,
         name,
+        establishment_name: optionalString(row.establishment_name) || name,
         email,
         whatsapp_no: optionalString(row.whatsapp_no),
         city: optionalString(row.city),
@@ -723,6 +725,7 @@ const updateClient = async (req, res) => {
 
         const clientUpdates = {
           name: data.name,
+          establishment_name: String(data.establishment_name || "").trim() || data.name,
           email: normalizedEmail === undefined ? oldClient.email : normalizedEmail,
           username: data.username,
           pf_enable: data.pf_enable,

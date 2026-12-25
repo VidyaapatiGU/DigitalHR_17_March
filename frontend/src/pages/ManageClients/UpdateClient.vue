@@ -106,6 +106,17 @@
                 />
               </div>
               <div class="form-group col-12 col-sm-6 col-lg-4">
+                <label for="establishment_name">Establishment name</label>
+                <input
+                  v-model="form.establishment_name"
+                  type="text"
+                  class="form-control border"
+                  id="establishment_name"
+                  placeholder="Defaults to client name"
+                />
+                <small class="text-muted">Used on wage slips and statutory reports.</small>
+              </div>
+              <div class="form-group col-12 col-sm-6 col-lg-4">
                 <label for="email" class="mt-2 mt-sm-0">
                   Company Email
                   <span class="text-danger">*</span>
@@ -665,6 +676,7 @@ export default {
       form: {
         user_id: '',
         name: '',
+        establishment_name: '',
         email: '',
         whatsapp_no: '',
         password: '',
@@ -743,6 +755,7 @@ export default {
         ...this.form,
         user_id: clientData.user_id || '',
         name: clientData.name ?? '',
+        establishment_name: clientData.establishment_name ?? clientData.name ?? '',
         email: clientData.email ?? '',
         notificationDepartment: clientData.notificationDepartment?._id || clientData.notificationDepartment || '',
         notificationRole: clientData.notificationRole?._id || clientData.notificationRole || '',

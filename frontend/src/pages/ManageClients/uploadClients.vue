@@ -170,7 +170,7 @@ import axiosClient from '../../axiosClient';
 import { readSpreadsheetFile } from '../../utils/spreadsheet';
 
 const CLIENT_UPLOAD_FIELDS = [
-  'name', 'username_prefix', 'password', 'email', 'whatsapp_no', 'address', 'city', 'state',
+  'name', 'establishment_name', 'username_prefix', 'password', 'email', 'whatsapp_no', 'address', 'city', 'state',
   'country', 'pin_code', 'pan_card', 'adhar_card', 'gst_no', 'cin_no', 'industry_type',
   'employee_count_range', 'incorporation_type', 'pf_enable', 'esic_enable', 'contact_name',
   'contact_email', 'contact_number', 'contact_designation',

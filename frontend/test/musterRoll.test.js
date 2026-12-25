@@ -57,3 +57,81 @@ test('matches attendance through the employee id when a code or email is unavail
 
   assert.equal(report.rows[0].employee.gender, 'Female');
 });
+
+test('uses each employee weekly-off schedule and keeps row totals consistent with daily marks', () => {
+  const report = buildMusterRollData({
+    year: 2026,
+    month: 10,
+    daysInMonth: 31,
+    weeklyOffDays: ['Sunday'],
+    attendanceRows: [
+      {
+        emp_no: 'EMP-003',
+        name: 'Rohan Verma',
+        present: 21,
+        totalWorkingDays: 22,
+        numberOfLOP: 1,
+        absentDaysLOP: '02/10/2026',
+      },
+    ],
+    employees: [{ emp_no: 'EMP-003', weeklyOff: ['Saturday', 'Sunday'] }],
+  });
+
+  assert.deepEqual(report.rows[0].validationErrors, []);
+  assert.equal(report.rows[0].totalPresent, 21);
+  assert.equal(report.rows[0].totalWeeklyOff, 9);
+  assert.equal(report.rows[0].totalAbsent, 1);
+  assert.equal(report.statusTotals.P, 21);
+  assert.equal(report.statusTotals['W/O'], 9);
+  assert.equal(report.statusTotals.A, 1);
+});
+
+test('reports inconsistent attendance instead of exporting fabricated present days', () => {
+  const report = buildMusterRollData({
+    year: 2026,
+    month: 10,
+    daysInMonth: 31,
+    attendanceRows: [
+      {
+        emp_no: 'EMP-004',
+        name: 'Meera Shah',
+        present: 23,
+        totalWorkingDays: 27,
+        numberOfCL: 1,
+        absentDaysCL: '02/10/2026',
+      },
+    ],
+    employees: [{ emp_no: 'EMP-004', weeklyOff: ['Sunday'] }],
+  });
+
+  assert.ok(report.rows[0].validationErrors.some((error) => error.includes('present days plus listed leave dates')));
+});
+
+test('uses the employee holiday assignment as the weekly off in the muster roll', () => {
+  const report = buildMusterRollData({
+    year: 2026,
+    month: 10,
+    daysInMonth: 31,
+    weeklyOffDays: ['Sunday'],
+    employeeHolidayAssignments: [
+      { employeeId: 'employee-5', employeeName: 'Asha Das', holidayDay: 'Saturday' },
+    ],
+    attendanceRows: [
+      {
+        emp_no: 'EMP-005',
+        name: 'Asha Das',
+        present: 25,
+        totalWorkingDays: 26,
+        absentDaysLOP: '02/10/2026',
+        numberOfLOP: 1,
+      },
+    ],
+    employees: [{ _id: 'employee-5', emp_no: 'EMP-005', weeklyOff: ['Sunday'] }],
+  });
+
+  assert.deepEqual(report.rows[0].validationErrors, []);
+  assert.equal(report.rows[0].totalWeeklyOff, 5);
+  assert.equal(report.statusTotals['W/O'], 5);
+  assert.equal(report.statusTotals.P, 25);
+  assert.equal(report.statusTotals.A, 1);
+});

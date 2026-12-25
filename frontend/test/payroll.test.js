@@ -37,7 +37,27 @@ test('does not let a stale leave balance override explicit LOP days', () => {
       numberOfLOP: 1,
       leaveBalances: { cl: { balance: '-1' } },
     }),
-    26
+    25
+  );
+});
+
+test('zero attendance with no paid leave does not receive a full month of pay', () => {
+  assert.equal(
+    calculatePayableDays({ periodDays: 27, present: 0, numberOfLOP: 0 }),
+    0
+  );
+});
+
+test('uses present days plus paid leave that is available in the employee balance', () => {
+  assert.equal(
+    calculatePayableDays({
+      periodDays: 27,
+      present: 24,
+      numberOfCL: 2,
+      numberOfLOP: 1,
+      leaveBalances: { cl: { balance: '-1' } },
+    }),
+    25
   );
 });
 
